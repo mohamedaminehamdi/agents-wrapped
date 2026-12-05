@@ -1,0 +1,5 @@
+{"display":"add a login page","pastedContents":{},"project":"/tmp/demo-app","sessionId":"s1","timestamp":1773133200000}
+{"display":"a prompt whose transcript was deleted","pastedContents":{},"project":"/tmp/old-app","sessionId":"s0","timestamp":1767607200000}
+{"display":"an old prompt from a build without session ids","pastedContents":{},"project":"/tmp/old-app","timestamp":1767520800000}
+{"display":"no session id, but inside the transcript window: already counted","pastedContents":{},"project":"/tmp/demo-app","timestamp":1773216000000}
+{"display":"last year: outside the recap","pastedContents":{},"project":"/tmp/old-app","sessionId":"s-old","timestamp":1767175200000}

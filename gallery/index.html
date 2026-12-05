@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents Wrapped gallery</title>
+<meta name="description" content="Year-in-review cards people made from their AI coding agent logs with agents-wrapped.">
+<style>
+@font-face { font-family: "AW Condensed"; src: url(fonts/condensed.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "AW Expanded"; src: url(fonts/expanded.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "AW Text"; src: url(fonts/text.woff2) format("woff2"); font-display: swap; }
+:root { --cobalt: #2236ff; --pink: #ff5fa0; --paper: #f3f1ff; --ink: #0b1250; --soft: rgba(243, 241, 255, 0.78); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cobalt); color: var(--paper); font: 17px/1.55 "AW Text", system-ui, sans-serif; }
+header, main, footer { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 56px; padding-bottom: 40px; }
+h1 { font: 72px/0.95 "AW Condensed", sans-serif; margin: 0 0 18px; font-size: clamp(56px, 12vw, 132px); }
+.lead { font-family: "AW Expanded", sans-serif; font-size: clamp(18px, 2.4vw, 24px); max-width: 34em; margin: 0 0 24px; }
+code { font: inherit; background: var(--ink); padding: 2px 8px; border-radius: 6px; }
+.post { display: inline-block; padding: 11px 22px; border-radius: 999px; background: var(--pink); color: var(--ink); text-decoration: none; }
+.post:focus-visible, a:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
+.grid { list-style: none; margin: 0; padding: 0 0 64px; display: grid; gap: 28px 20px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.grid img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; display: block; background: var(--ink); }
+.grid a { color: var(--soft); text-decoration: none; display: inline-block; margin-top: 8px; }
+.grid a:hover { color: var(--paper); text-decoration: underline; }
+.empty { color: var(--soft); max-width: 30em; }
+footer { padding-bottom: 40px; color: var(--soft); font-size: 15px; }
+footer a { color: var(--paper); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agents Wrapped</h1>
+  <p class="lead">Cards people made from a year of working with AI coding agents. Make yours with <code>npx @mohamedaminehamdi/agents-wrapped</code>.</p>
+  <a class="post" href="https://github.com/mohamedaminehamdi/agents-wrapped/issues/new?template=gallery-submission.yml">Post your card</a>
+</header>
+<main>
+  <ul class="grid" id="grid"></ul>
+  <p class="empty" id="empty" hidden>No cards yet. Run the command, download a card you like, and post it. Yours could be the first one here.</p>
+</main>
+<footer>
+  <p>Open source on <a href="https://github.com/mohamedaminehamdi/agents-wrapped">GitHub</a>. Cards are posted by their makers and approved by a maintainer.</p>
+</footer>
+<script>
+// Cards come from approved issues. Everything is set as text or attributes, never as HTML.
+fetch('cards.json')
+  .then(r => r.json())
+  .then(cards => {
+    const grid = document.getElementById('grid')
+    document.getElementById('empty').hidden = cards.length > 0
+    for (const c of cards) {
+      const li = document.createElement('li')
+      const img = document.createElement('img')
+      img.src = c.image
+      img.alt = `Agents Wrapped card shared by ${c.name}`
+      img.loading = 'lazy'
+      const a = document.createElement('a')
+      a.href = c.url
+      a.textContent = c.name
+      li.append(img, a)
+      grid.append(li)
+    }
+  })
+  .catch(() => { document.getElementById('empty').hidden = false })
+</script>
+</body>
+</html>

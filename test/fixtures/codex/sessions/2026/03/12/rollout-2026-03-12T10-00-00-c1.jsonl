@@ -1,0 +1,11 @@
+{"timestamp":"2026-03-12T10:00:00.000Z","type":"session_meta","payload":{"id":"c1","timestamp":"2026-03-12T10:00:00.000Z","cwd":"/tmp/demo-app","source":"cli"}}
+{"timestamp":"2026-03-12T10:00:01.000Z","type":"turn_context","payload":{"model":"gpt-5.6-sol","cwd":"/tmp/demo-app"}}
+{"timestamp":"2026-03-12T10:00:02.000Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage"}}}
+{"timestamp":"2026-03-12T10:00:02.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"injected context, not a prompt"}]}}
+{"timestamp":"2026-03-12T10:00:03.000Z","type":"event_msg","payload":{"type":"token_count","info":null}}
+{"timestamp":"2026-03-12T10:00:04.000Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution"}}}
+{"timestamp":"2026-03-12T10:00:05.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":200,"reasoning_output_tokens":50,"total_tokens":1200},"total_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":200,"reasoning_output_tokens":50,"total_tokens":1200}}}}
+{"timestamp":"2026-03-12T10:00:06.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":200,"reasoning_output_tokens":50,"total_tokens":1200},"total_token_usage":{"input_tokens":1000,"cached_input_tokens":600,"output_tokens":200,"reasoning_output_tokens":50,"total_tokens":1200}}}}
+{"timestamp":"2026-03-12T10:00:07.000Z","type":"turn_context","payload":{"model":"codex-auto-review","cwd":"/tmp/demo-app"}}
+{"timestamp":"2026-03-12T10:00:08.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":250,"cached_input_tokens":0,"output_tokens":50,"total_tokens":300},"total_token_usage":{"input_tokens":1250,"cached_input_tokens":600,"output_tokens":250,"total_tokens":1500}}}}
+{"timestamp":"2026-03-12T10:00:09.000Z","type":"event_msg","payload":{"type":"item_completed","item":{"type":"FileChange"}}}

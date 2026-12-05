@@ -1,0 +1,21 @@
+name: Card idea
+description: Suggest a new card for the story.
+labels: [card idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What the card would say
+      description: Write the card's text as you'd want to read it, with example numbers.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Which stats it needs
+      description: Fields from docs/schema.md, or what would have to be counted that isn't yet.
+  - type: textarea
+    id: sketch
+    attributes:
+      label: Sketch
+      description: Optional. A drawing or mockup helps a lot.

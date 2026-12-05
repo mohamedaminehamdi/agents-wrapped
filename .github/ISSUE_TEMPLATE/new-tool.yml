@@ -1,0 +1,29 @@
+name: Support another tool
+description: Ask for an AI coding tool that agents-wrapped doesn't read yet.
+labels: [new tool]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      placeholder: Cursor, Windsurf, Aider…
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where it keeps its logs, if you know
+      description: Folder paths on your OS, file names, and the format (JSONL, SQLite…). Describe the structure; don't paste real content.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Your operating system
+      multiple: true
+      options: [macOS, Windows, Linux]
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Helping
+      options:
+        - label: I'd like to write the parser (see CONTRIBUTING.md).
+        - label: I can test a draft against my own logs.

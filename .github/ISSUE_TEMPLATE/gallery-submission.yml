@@ -1,0 +1,29 @@
+name: Post your card to the gallery
+description: Share a card you made with agents-wrapped. A maintainer adds it to the public gallery.
+title: "Gallery: "
+labels: [gallery]
+body:
+  - type: markdown
+    attributes:
+      value: Run `npx @mohamedaminehamdi/agents-wrapped`, press **Download card** on the card you like, then drop the PNG below.
+  - type: textarea
+    id: card
+    attributes:
+      label: Your card
+      description: Drag the PNG here. One card per post.
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name to show
+      description: Optional. Leave it empty to show your GitHub username.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Before you post
+      options:
+        - label: The card shows nothing private, such as client or project names.
+          required: true
+        - label: I'm happy for this card to appear in the public gallery.
+          required: true

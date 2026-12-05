@@ -1,0 +1,44 @@
+name: Numbers look wrong
+description: A count, date or card that doesn't match what you did.
+labels: [bug]
+body:
+  - type: dropdown
+    id: tools
+    attributes:
+      label: Which tool's numbers?
+      multiple: true
+      options: [Claude Code, Codex, All of them, Not sure]
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What looks wrong
+      description: For example, "it says 40 prompts in March, I sent hundreds".
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Windows, Linux, WSL]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `node --version`, and the version of the tool, for example `claude --version`.
+  - type: textarea
+    id: json
+    attributes:
+      label: Stats
+      description: Output of `npx @mohamedaminehamdi/agents-wrapped --json`. It holds counts only, no prompts or project names. Remove anything you'd rather not share.
+      render: json
+  - type: markdown
+    attributes:
+      value: Please don't attach your actual log files. They contain your prompts and code.
