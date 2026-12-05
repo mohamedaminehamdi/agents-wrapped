@@ -40,7 +40,7 @@ test('cli: --name, else user.name from ~/.gitconfig, else the login name', async
     const out = join(home, 'story.html')
     const name = (/** @type {string[]} */ args) => {
       run(['--year', '2026', '--no-open', '--out', out, ...args], env)
-      return readFile(out, 'utf8').then(html => JSON.parse(/const DATA = (.*)\n/.exec(html)?.[1] ?? 'null').share.name)
+      return readFile(out, 'utf8').then(html => JSON.parse(/const DATA = (.*)\r?\n/.exec(html)?.[1] ?? 'null').share.name)
     }
     assert.equal(JSON.parse(run(['--json', '--year', '2026'], env).stdout).name, undefined)
     assert.equal(await name([]), userInfo().username)
