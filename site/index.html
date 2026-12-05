@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents Wrapped</title>
+<meta name="description" content="Your year with AI coding agents as a story of shareable cards, made from the logs Claude Code and Codex keep on your computer. Nothing leaves your laptop.">
+<meta property="og:title" content="Agents Wrapped">
+<meta property="og:description" content="Your year with AI coding agents as a story of shareable cards. Nothing leaves your laptop.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c6f432'/%3E%3Ccircle cx='40' cy='26' r='12' fill='%236a2bf5'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "AW Black"; src: url(fonts/black.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "AW Black Cond"; src: url(fonts/blackcond.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "AW Text"; src: url(fonts/text.woff2) format("woff2"); font-display: swap; }
+:root {
+  --lime: #c6f432; --violet: #6a2bf5; --pink: #ff5fc8; --orange: #ff6a2b; --blue: #2b44ff; --black: #0a0a0a; --cream: #fff4e0;
+  --display: "AW Black", "Arial Black", system-ui, sans-serif;
+  --cond: "AW Black Cond", "Arial Narrow", "Arial Black", sans-serif;
+  --text: "AW Text", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--black); }
+body { margin: 0; color: var(--cream); font: 18px/1.5 var(--text); overflow-x: hidden; }
+a { color: inherit; }
+a:focus-visible, button:focus-visible { outline: 4px solid var(--pink); outline-offset: 4px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 700px) { .wrap { padding: 0 40px; } }
+section { position: relative; overflow: hidden; }
+
+/* Hero: the story's opening card, as a page. White type turns violet where it crosses the lime blob. */
+.hero { background: var(--black); padding: 28px 0 88px; isolation: isolate; }
+.brand { font: 22px var(--display); margin: 0 0 56px; position: relative; z-index: 2; }
+.blob {
+  position: absolute; z-index: 0; width: min(78vw, 760px); aspect-ratio: 1; left: -18vw; top: 90px;
+  background: var(--lime); border-radius: 42% 58% 63% 37% / 41% 44% 56% 59%;
+  animation: morph 16s ease-in-out infinite alternate;
+}
+@keyframes morph {
+  50% { border-radius: 63% 37% 40% 60% / 55% 38% 62% 45%; transform: translate(6vw, 3vw) rotate(25deg); }
+  100% { border-radius: 38% 62% 55% 45% / 46% 60% 40% 54%; transform: translate(2vw, 8vw) rotate(-10deg); }
+}
+.hero-grid { position: relative; display: grid; gap: 56px; align-items: center; }
+@media (min-width: 920px) { .hero-grid { grid-template-columns: 1fr 360px; gap: 64px; } }
+h1 {
+  font: clamp(64px, 12.5vw, 172px)/0.86 var(--cond); margin: 0 0 32px; letter-spacing: -0.01em;
+  color: #fff; mix-blend-mode: difference;
+}
+.lead { font-size: clamp(19px, 2.2vw, 23px); max-width: 30em; margin: 0 0 36px; mix-blend-mode: difference; color: #fff; }
+.get { position: relative; z-index: 2; max-width: 640px; }
+.copy {
+  font: clamp(24px, 3.4vw, 34px)/1 var(--display); color: var(--black); background: var(--lime);
+  border: 0; border-radius: 999px; padding: 26px 40px 28px; cursor: pointer;
+  box-shadow: 8px 8px 0 var(--pink); transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+}
+.copy:hover { transform: translate(-2px, -2px); box-shadow: 10px 10px 0 var(--pink); }
+.copy:active { transform: translate(4px, 4px); box-shadow: 4px 4px 0 var(--pink); }
+.cmd {
+  display: block; margin: 28px 0 12px; padding: 16px 18px; border-radius: 16px; background: #1c1c1c; color: var(--cream);
+  font: 16px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; user-select: all;
+}
+.hint { margin: 0; color: #d9d0c0; font-size: 17px; }
+.hint strong { color: var(--cream); font-weight: inherit; }
+.status { min-height: 1.5em; margin: 10px 0 0; color: var(--lime); }
+.count[hidden] { display: none; }
+.count { display: inline-block; margin-top: 22px; font: 22px var(--display); background: var(--pink); color: var(--black); padding: 8px 18px 10px; border-radius: 999px; transform: rotate(-2deg); }
+
+.phone { position: relative; justify-self: center; width: min(86%, 360px); }
+.phone::before {
+  content: ""; position: absolute; inset: -50px -70px; z-index: -1; background: var(--violet);
+  clip-path: polygon(50% 0, 61% 30%, 95% 18%, 72% 45%, 100% 62%, 66% 66%, 72% 100%, 50% 74%, 26% 100%, 32% 66%, 0 62%, 28% 45%, 5% 18%, 39% 30%);
+  animation: spin 40s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.phone iframe {
+  display: block; width: 100%; aspect-ratio: 9 / 16; border: 0; border-radius: 28px; background: var(--black);
+  box-shadow: 0 0 0 10px var(--cream), 14px 14px 0 10px var(--pink); transform: rotate(3deg);
+}
+.phone p { text-align: center; margin: 34px 0 0; font-size: 16px; color: #d9d0c0; }
+
+/* The bands that follow alternate colour like the cards in the story. */
+.band { padding: 88px 0; }
+.band h2 { font: clamp(48px, 8vw, 104px)/0.9 var(--cond); margin: 0 0 28px; letter-spacing: -0.01em; }
+.band p { max-width: 36em; font-size: 20px; margin: 0 0 16px; }
+.skill { background: var(--lime); color: var(--black); }
+.skill .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 28px 0 22px; max-width: 900px; }
+.skill .cmd { margin: 0; flex: 1 1 420px; background: var(--black); }
+.skill .copy { font-size: 22px; padding: 18px 28px 20px; background: var(--black); color: var(--lime); box-shadow: 6px 6px 0 var(--violet); }
+.skill .status { color: var(--black); }
+.skill .ask { font: clamp(26px, 3.4vw, 40px)/1.15 var(--display); max-width: 22em; margin: 0; }
+
+.privacy { background: var(--violet); }
+.facts { display: grid; gap: 28px 48px; margin-top: 44px; }
+@media (min-width: 820px) { .facts { grid-template-columns: repeat(3, 1fr); } }
+.facts p { margin: 0; font-size: 20px; }
+.facts b { display: block; font: 30px/1.05 var(--display); font-weight: normal; margin-bottom: 10px; color: var(--lime); }
+
+.tools { background: var(--orange); color: var(--black); }
+.tools ul { list-style: none; padding: 0; margin: 36px 0 30px; display: flex; flex-wrap: wrap; gap: 14px; }
+.tools li { font: 26px var(--display); padding: 12px 24px 14px; border-radius: 999px; background: var(--black); color: var(--cream); }
+.tools li.next { background: transparent; color: var(--black); box-shadow: inset 0 0 0 4px var(--black); }
+
+footer { background: var(--black); padding: 72px 0 56px; }
+footer .big { font: clamp(40px, 6vw, 72px)/0.95 var(--cond); margin: 0 0 24px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 0 0 48px; font: 22px var(--display); }
+footer nav a { text-decoration-thickness: 3px; text-underline-offset: 6px; }
+footer nav a:hover { color: var(--lime); }
+footer small { color: #a39a8c; font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .blob, .phone::before { animation: none; }
+  .copy { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<section class="hero">
+  <div class="blob" aria-hidden="true"></div>
+  <div class="wrap">
+    <p class="brand">agents wrapped 2026</p>
+    <div class="hero-grid">
+      <div>
+        <h1>Your year with AI agents, wrapped.</h1>
+        <p class="lead">Your prompts, streaks, late nights and favourite models as a story of cards to share, made from the logs Claude Code and Codex already keep on your computer.</p>
+        <div class="get">
+          <button class="copy" type="button" data-copy="main">Copy the command</button>
+          <code class="cmd" id="main">npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz</code>
+          <p class="hint">Paste it into <strong>Claude Code</strong> or a <strong>terminal</strong>. Your story opens in the browser. Needs Node 22.15 or newer.</p>
+          <p class="status" role="status" data-status="main"></p>
+          <p class="count" id="count" hidden></p>
+        </div>
+      </div>
+      <div class="phone">
+        <iframe src="demo.html" title="A sample story, with made-up numbers" loading="lazy"></iframe>
+        <p>A sample story with made-up numbers. Tap to move through it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band skill">
+  <div class="wrap">
+    <h2>Live in Claude Code? Make it a skill.</h2>
+    <p>Paste this into Claude Code once:</p>
+    <div class="row">
+      <code class="cmd" id="skill">/plugin install agents-wrapped --marketplace mohamedaminehamdi/agents-wrapped</code>
+      <button class="copy" type="button" data-copy="skill">Copy</button>
+    </div>
+    <p class="status" role="status" data-status="skill"></p>
+    <p class="ask">Then ask Claude for your Agents Wrapped. It makes the story and talks you through it.</p>
+  </div>
+</section>
+
+<section class="band privacy">
+  <div class="wrap">
+    <h2>Nothing leaves your laptop.</h2>
+    <div class="facts">
+      <p><b>No upload</b>It reads the logs your agents already keep, on your machine. No account, no tracking, no network calls.</p>
+      <p><b>Your projects stay yours</b>Project names appear only on your own page. The cards you save and share leave them out.</p>
+      <p><b>Open source</b>Every line is on <a href="https://github.com/mohamedaminehamdi/agents-wrapped">GitHub</a>, so you can read exactly what it does.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band tools">
+  <div class="wrap">
+    <h2>Reads Claude Code and Codex.</h2>
+    <ul>
+      <li>Claude Code</li>
+      <li>Codex</li>
+      <li class="next">Cursor, next</li>
+      <li class="next">GitHub Copilot, next</li>
+      <li class="next">Gemini CLI, next</li>
+    </ul>
+    <p>Each tool is one small file that reads its logs. <a href="https://github.com/mohamedaminehamdi/agents-wrapped/blob/main/CONTRIBUTING.md#add-a-tool">Add the one you use.</a></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="big">Made yours? Show it off.</p>
+    <nav>
+      <a href="gallery/">See the gallery</a>
+      <a href="https://github.com/mohamedaminehamdi/agents-wrapped/issues/new?template=gallery-submission.yml">Post your card</a>
+      <a href="https://github.com/mohamedaminehamdi/agents-wrapped">GitHub</a>
+      <a href="https://github.com/mohamedaminehamdi/agents-wrapped/blob/main/CONTRIBUTING.md">Contribute</a>
+    </nav>
+    <small>Open source under the MIT license. Not affiliated with Spotify, Anthropic or OpenAI.</small>
+  </div>
+</footer>
+
+<script>
+// One button, one line: copy it, then say what to do with it.
+for (const button of document.querySelectorAll('[data-copy]')) {
+  const id = button.dataset.copy
+  const code = document.getElementById(id)
+  const status = document.querySelector(`[data-status="${id}"]`)
+  const label = button.textContent
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent)
+      button.textContent = 'Copied'
+      status.textContent = id === 'main' ? 'Now paste it into Claude Code or a terminal and press Enter.' : 'Now paste it into Claude Code and press Enter.'
+    } catch {
+      getSelection().selectAllChildren(code)
+      status.textContent = 'Press Cmd+C (or Ctrl+C) to copy the selected line.'
+    }
+    setTimeout(() => { button.textContent = label }, 2500)
+  })
+}
+
+// GitHub counts each download of the install file; show the total once there is one.
+fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped/releases?per_page=100')
+  .then(r => (r.ok ? r.json() : []))
+  .then(releases => {
+    const n = releases.flatMap(r => r.assets).filter(a => a.name === 'agents-wrapped.tgz').reduce((sum, a) => sum + a.download_count, 0)
+    if (!n) return
+    const el = document.getElementById('count')
+    el.textContent = `Downloaded ${n.toLocaleString('en-US')} ${n === 1 ? 'time' : 'times'}`
+    el.hidden = false
+  })
+  .catch(() => {})
+</script>
+</body>
+</html>

@@ -33,6 +33,8 @@ canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
 .notice { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); text-align: center; pointer-events: none; transition: opacity 300ms; }
 .stage:not(.first) .notice { opacity: 0; }
 .pill:focus-visible, canvas:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* On a narrow story (phones, short laptop screens) the short labels keep clear of the card's title. */
+@media (max-width: 519px), (max-height: 923px) { .long { display: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .notice { transition: none; } }
 </style>
@@ -45,8 +47,8 @@ canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
   <div class="top">
     <span class="pill paused">Paused</span>
     <span class="spacer"></span>
-    <a class="pill" href="https://github.com/mohamedaminehamdi/agents-wrapped/issues/new?template=gallery-submission.yml" target="_blank" rel="noopener">Post to the gallery</a>
-    <button class="pill" id="save" type="button">Save card</button>
+    <a class="pill" href="https://github.com/mohamedaminehamdi/agents-wrapped/issues/new?template=gallery-submission.yml" target="_blank" rel="noopener">Post<span class="long"> to the gallery</span></a>
+    <button class="pill" id="save" type="button">Save<span class="long"> card</span></button>
   </div>
   <p class="pill notice">Only you can see this page. Share the cards you save, not this file.</p>
   <p class="sr" id="live" aria-live="polite"></p>
@@ -772,7 +774,7 @@ function go(i) {
   canvas.setAttribute('aria-label', card.alt(dataFor(card)))
   live.textContent = `Card ${current + 1} of ${CARDS.length}. ${card.alt(dataFor(card))}`
   save.disabled = locked(card)
-  save.textContent = locked(card) ? 'Private card, not saved' : 'Save card'
+  save.innerHTML = locked(card) ? 'Private<span class="long"> card, not saved</span>' : 'Save<span class="long"> card</span>'
   stage.classList.toggle('first', current === 0)
 }
 

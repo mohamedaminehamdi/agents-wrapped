@@ -1,14 +1,15 @@
-# The gallery: a maintainer labels a "Post your card" issue `gallery-approved`, this adds the card
-# to gallery/cards.json, deploys gallery/ to GitHub Pages, and closes the issue.
+# The website on GitHub Pages: the landing page (site/), a demo story (src/report.html) and the gallery.
+# A maintainer labels a "Post your card" issue `gallery-approved`: this adds the card to
+# gallery/cards.json, deploys the site, and closes the issue.
 # The issue body is untrusted. It only ever reaches the script through `env`, never `${{ }}` in `run`.
-name: Gallery
+name: Site
 
 on:
   issues:
     types: [labeled]
   push:
     branches: [main]
-    paths: ['gallery/**']
+    paths: ['site/**', 'gallery/**', 'src/report.html']
   workflow_dispatch:
 
 permissions:
@@ -18,11 +19,11 @@ permissions:
   id-token: write
 
 concurrency:
-  group: gallery
+  group: site
   cancel-in-progress: false
 
 jobs:
-  gallery:
+  site:
     if: github.event_name != 'issues' || github.event.label.name == 'gallery-approved'
     runs-on: ubuntu-latest
     environment:
@@ -49,10 +50,16 @@ jobs:
           git commit -m "gallery: add card from #${ISSUE_NUMBER}" || exit 0
           git push
 
+      - name: Put the site together
+        run: |
+          cp -r site _site
+          cp -r gallery _site/gallery
+          rm _site/gallery/add-card.js
+          cp src/report.html _site/demo.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: gallery
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@v4
 
