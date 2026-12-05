@@ -9,7 +9,7 @@ on:
     types: [labeled]
   push:
     branches: [main]
-    paths: ['site/**', 'gallery/**', 'src/report.html']
+    paths: ['site/**', 'gallery/**', 'src/report.html', '.github/workflows/site.yml']
   workflow_dispatch:
 
 permissions:
