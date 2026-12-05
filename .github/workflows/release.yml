@@ -1,7 +1,6 @@
 # Makes a release when a version tag is pushed. Bump package.json and plugin/.claude-plugin/plugin.json
 # to the same version, commit, then: git tag v0.2.0 && git push --tags
 # The one-line install downloads agents-wrapped.tgz from the latest release, so GitHub counts every download.
-# Also publishes to npm, only when an NPM_TOKEN repository secret is set.
 name: Release
 
 on:
@@ -10,19 +9,15 @@ on:
 
 permissions:
   contents: write
-  id-token: write # npm provenance
 
 jobs:
   release:
     runs-on: ubuntu-latest
-    env:
-      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: latest
-          registry-url: https://registry.npmjs.org
       - name: Tag matches package.json and the plugin
         run: |
           test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
@@ -34,8 +29,3 @@ jobs:
         run: |
           mv "$(npm pack --silent)" agents-wrapped.tgz
           gh release create "$GITHUB_REF_NAME" agents-wrapped.tgz --generate-notes --verify-tag
-      - name: npm
-        if: env.NPM_TOKEN != ''
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}

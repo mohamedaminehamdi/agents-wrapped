@@ -53,7 +53,7 @@ h1 span { color: var(--lime); display: block; }
 
 .install { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .cmd {
-  display: inline-flex; align-items: center; gap: 14px; padding: 15px 18px 15px 20px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 14px; padding: 15px 18px 15px 20px; border-radius: 18px; cursor: pointer;
   background: var(--raise); border: 1px solid var(--line); color: var(--text); font: 17px var(--mono); max-width: 100%;
   transition: border-color 150ms ease-out;
 }
@@ -171,8 +171,8 @@ footer small { font-size: 13px; }
       <p class="sub">One command turns the logs <strong>Claude Code</strong> and <strong>Codex</strong> keep on your computer into a story of cards to share. No account. Nothing uploaded.</p>
       <div class="install">
         <div class="primary">
-          <button class="cmd" type="button" data-copy="npx agentswrapped" aria-label="Copy the command npx agentswrapped">
-            <span class="dollar" aria-hidden="true">$</span><code>npx agentswrapped</code><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          <button class="cmd" type="button" data-copy="npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz" aria-label="Copy the install command">
+            <span class="dollar" aria-hidden="true">$</span><code>npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz</code><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
           </button>
         </div>
         <button class="secondary" type="button" aria-expanded="false" aria-controls="skillbox" id="skilltoggle">Use it in Claude Code</button>
@@ -247,7 +247,7 @@ footer small { font-size: 13px; }
     <div class="chat" aria-label="Example conversation">
       <div class="me">show me my agents wrapped</div>
       <div class="ai">
-        <p class="run">npx -y agentswrapped</p>
+        <p class="run">npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz</p>
         <p>Your story is open in the browser. Some highlights:</p>
         <p>5,779 prompts over 160 days, with a 13-day streak in July. Your power hour is 12:00, mostly on Mondays.</p>
         <p>You're <b>The Marathoner</b>: once you start, you don't stop.</p>
@@ -268,7 +268,7 @@ footer small { font-size: 13px; }
     <ul class="rows">
       <li><b>No upload, no account</b><span>Everything is read and drawn on your machine. There is nothing to sign up for.</span></li>
       <li><b>Your projects stay yours</b><span>Project names and your first prompt appear only on your own page. Saved cards leave them out.</span></li>
-      <li><b>One public number</b><span>The story asks GitHub and npm how many people made theirs. Nothing about you is sent.</span></li>
+      <li><b>One public number</b><span>The story asks GitHub how many people made theirs. Nothing about you is sent.</span></li>
       <li><b>Open source</b><span>MIT licensed. <a href="https://github.com/mohamedaminehamdi/agents-wrapped">Read every line on GitHub.</a></span></li>
     </ul>
   </div>
@@ -280,7 +280,7 @@ footer small { font-size: 13px; }
     <details><summary>Is it free?</summary><p>Yes. It's open source under the MIT license, with no account and no paid tier.</p></details>
     <details><summary>What does it read?</summary><p>Claude Code's session logs in <code>~/.claude</code> and Codex's in <code>~/.codex</code>. It counts prompts, replies, models and the actions your agents took. Prompt text is read to count prompts; only your first prompt of the year is shown, on your own page.</p></details>
     <details><summary>Why does a card say "Counted from Apr 7"?</summary><p>Claude Code deletes transcripts after 30 days by default, so your logs may not reach back to January. The cards say where the counting starts instead of pretending it's the whole year.</p></details>
-    <details><summary>How do I keep next year complete?</summary><p>Run <code>npx agentswrapped keep-logs</code> once. It shows the settings change and the disk space it may use, and only applies it when you say yes.</p></details>
+    <details><summary>How do I keep next year complete?</summary><p>Run the same command once more with <code>keep-logs</code> added at the end. It shows the settings change and the disk space it may use, and only applies it when you say yes.</p></details>
     <details><summary>I use Cursor, Copilot or Gemini CLI.</summary><p>They're next. Each tool is one small file that reads its logs, and contributions are welcome: see <a href="https://github.com/mohamedaminehamdi/agents-wrapped/blob/main/CONTRIBUTING.md">CONTRIBUTING</a>.</p></details>
     <details><summary>Is this made by Spotify, Anthropic or OpenAI?</summary><p>No. It's an independent open-source project, inspired by year-in-review stories.</p></details>
   </div>
@@ -291,8 +291,8 @@ footer small { font-size: 13px; }
     <h2>See your year.</h2>
     <div class="install">
       <div class="primary">
-        <button class="cmd" type="button" data-copy="npx agentswrapped" aria-label="Copy the command npx agentswrapped">
-          <span class="dollar" aria-hidden="true">$</span><code>npx agentswrapped</code><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+        <button class="cmd" type="button" data-copy="npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz" aria-label="Copy the install command">
+          <span class="dollar" aria-hidden="true">$</span><code>npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz</code><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
         </button>
       </div>
     </div>
@@ -337,24 +337,22 @@ toggle.addEventListener('click', () => {
   toggle.setAttribute('aria-expanded', String(!box.hidden))
 })
 
-// Live numbers: GitHub stars, and installs (npm downloads plus downloads of the GitHub release file).
+// Live numbers: GitHub stars, and installs (GitHub counts each download of the release file).
 const fmt = n => n.toLocaleString('en-US')
 fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped')
   .then(r => (r.ok ? r.json() : null))
   .then(repo => { if (repo?.stargazers_count) document.getElementById('stars').textContent = `★ ${fmt(repo.stargazers_count)}` })
   .catch(() => {})
-const today = new Date().toISOString().slice(0, 10)
-Promise.all([
-  fetch(`https://api.npmjs.org/downloads/point/2026-01-01:${today}/agentswrapped`).then(r => (r.ok ? r.json() : {})).then(j => j.downloads ?? 0).catch(() => 0),
-  fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped/releases?per_page=100').then(r => (r.ok ? r.json() : []))
-    .then(rs => rs.flatMap(r => r.assets).filter(a => a.name === 'agents-wrapped.tgz').reduce((n, a) => n + a.download_count, 0)).catch(() => 0),
-]).then(([npm, gh]) => {
-  const n = npm + gh
-  if (!n) return
-  const el = document.getElementById('count')
-  el.innerHTML = `Installed <b>${fmt(n)}</b> ${n === 1 ? 'time' : 'times'}`
-  el.hidden = false
-})
+fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped/releases?per_page=100')
+  .then(r => (r.ok ? r.json() : []))
+  .then(releases => {
+    const n = releases.flatMap(r => r.assets).filter(a => a.name === 'agents-wrapped.tgz').reduce((sum, a) => sum + a.download_count, 0)
+    if (!n) return
+    const el = document.getElementById('count')
+    el.innerHTML = `Installed <b>${fmt(n)}</b> ${n === 1 ? 'time' : 'times'}`
+    el.hidden = false
+  })
+  .catch(() => {})
 </script>
 </body>
 </html>

@@ -5,7 +5,7 @@ Your year with AI coding agents, as a story you can share.
 Paste this into Claude Code or a terminal:
 
 ```sh
-npx agentswrapped
+npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz
 ```
 
 Or see it first: **[mohamedaminehamdi.github.io/agents-wrapped](https://mohamedaminehamdi.github.io/agents-wrapped)**
@@ -34,7 +34,7 @@ Cards say where the counting starts ("Counted from Apr 7"), and the last card sa
 ## Keep next year's logs
 
 ```sh
-npx agentswrapped keep-logs
+npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz keep-logs
 ```
 
 This stops Claude Code (and Gemini CLI, if you use it) from deleting old session logs, so next year's recap covers the whole year. It shows each change and the disk space it may take, backs up the settings file, and only applies it when you say yes. The default keeps 400 days; pass `--days` to choose.
@@ -62,6 +62,7 @@ This stops Claude Code (and Gemini CLI, if you use it) from deleting old session
 `--json` prints a documented, versioned stats object: see [docs/schema.md](docs/schema.md). The package also works as a library:
 
 ```js
+// npm install github:mohamedaminehamdi/agents-wrapped
 import { parseAll, buildStats, shareable, yearRange, parsers } from 'agentswrapped'
 
 const [from, to] = yearRange(2026)

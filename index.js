@@ -1,5 +1,5 @@
 // @ts-check
-// Library entry point: `import { parseAll, buildStats, shareable } from 'agentswrapped'`.
+// Library entry point. Install with `npm install github:mohamedaminehamdi/agents-wrapped`, then `import { parseAll, buildStats, shareable } from 'agentswrapped'`.
 import { parsers } from './src/parsers/index.js'
 
 export { parsers }

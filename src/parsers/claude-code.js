@@ -75,7 +75,7 @@ function tokens(u) {
 export default {
   id: 'claude-code',
   name: 'Claude Code',
-  retentionNote: 'Claude Code deletes transcripts after 30 days by default. Run `npx agentswrapped keep-logs` so next year is complete.',
+  retentionNote: 'Claude Code deletes transcripts after 30 days by default. Run the command again with keep-logs at the end so next year is complete.',
   root: () => process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'),
 
   async *events(root) {
