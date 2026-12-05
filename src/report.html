@@ -309,7 +309,7 @@ const prompts = {
     const label = `${num(d.totals.prompts)} `
     ctx.save()
     ctx.font = `230px "${F.cond}"`
-    ctx.fillStyle = '#b3e01f'
+    ctx.fillStyle = mix(P.lime, P.black, 0.09)
     const unit = ctx.measureText(label).width
     for (let row = 0; row < 10; row++) {
       const dir = row % 2 ? 1 : -1
@@ -349,7 +349,7 @@ const days = {
   },
 }
 
-const DONUT = [P.violet, P.cream, P.black, P.lime]
+const DONUT = () => [P.violet, P.cream, P.black, P.lime] // read at draw time, so the colours follow the palette
 const agents = {
   id: 'agents',
   skip: d => !used(d).length,
@@ -368,7 +368,7 @@ const agents = {
     tools.forEach((tool, i) => {
       const a1 = a0 + (tool.prompts / total) * Math.PI * 2 * sweep
       ctx.beginPath(); ctx.arc(cx, cy, ro, a0, a1); ctx.arc(cx, cy, ri, a1, a0, true); ctx.closePath()
-      ctx.fillStyle = DONUT[i % DONUT.length]
+      ctx.fillStyle = DONUT()[i % 4]
       ctx.fill()
       a0 = a1
     })
