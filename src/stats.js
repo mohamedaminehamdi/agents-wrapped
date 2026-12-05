@@ -254,7 +254,7 @@ export function buildStats(events, { year, tools = [], name = null }) {
     projects: [...projects]
       .map(([path, n]) => ({ name: path.split(/[\\/]/).filter(Boolean).pop() ?? path, prompts: n }))
       .sort((a, b) => b.prompts - a.prompts)
-      .slice(0, 5),
+      .slice(0, 9), // the shuffling grid shows up to nine
   }
   const [id, title, blurb] = ARCHETYPES.find(([, , , test]) => test(stats)) ?? ARCHETYPES[ARCHETYPES.length - 1]
   stats.archetype = { id, name: title, blurb }

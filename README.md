@@ -41,7 +41,8 @@ This stops Claude Code (and Gemini CLI, if you use it) from deleting old session
 
 ## Privacy
 
-- Reads files only. No network calls, no account, no telemetry.
+- Reads files only. No account, no telemetry, nothing from your logs is sent anywhere.
+- The story page makes one request, to GitHub's public API, for the install count it shows. Offline, that card is skipped.
 - Prompt text is read to count prompts and their length. Only your first prompt of the year is kept, and only in the page on your machine.
 - Project names appear only in the page on your machine. Saved cards and `--json` output leave them out unless you pass `--share-projects`.
 - Your name (from `--name`, or `user.name` in your git config) appears on the cards. `--name ""` leaves it off. `--json` never includes it.

@@ -18,7 +18,7 @@ node bin/agents-wrapped.js --no-open   # writes ~/agents-wrapped-<year>.html fro
 These keep the project trustworthy for people running it on private logs.
 
 - **Never commit real logs.** Test fixtures are made up by hand. No real prompts, paths, project names, or account ids.
-- **No network calls.** The tool reads files and writes one page.
+- **No network calls with user data.** The tool reads files and writes one page. The page's only request is GitHub's public install count.
 - **No runtime dependencies** without an issue discussing it first. Node's standard library covers JSONL, zstd and SQLite.
 - **Share cards draw only from share-safe stats.** Project names never reach a downloaded card unless the user passes `--share-projects`; prompt text, file paths and raw commands never do.
 - **Never present a guess as a fact.** Estimated tokens are marked `estimated`; prompt-only records are marked `partial`.
@@ -111,7 +111,10 @@ const myCard = {
 - `ctx` is a 1080×1920 canvas. `d` is the share-safe stats described in [docs/schema.md](docs/schema.md).
 - Everything is drawn from `s`. `at(s, start, dur)` eases from 0 to 1, `pop` does the same with a little overshoot, and `count` counts a number up. The card must be finished by `FINAL` (10 seconds): saved PNGs and reduced motion draw that moment. Anything that keeps moving after that, like a turning star, is fine; anything that shows data must have settled.
 - `dur` (seconds on screen, default 7) is optional. `private: true` makes a card draw from the full stats, project names included, and blocks saving it unless the user passed `--share-projects`. Only the top-projects card should need it.
-- Shapes: `blob`, `star`, `circle`, `equalizer` (one bar per day), `ranked` (a top-5 list). Text: `text` shrinks to fit, `rise` slides a line up, `wrap` breaks lines, `sticker` slaps a fact on a tilted pill.
+- Shapes: `blob`, `star`, `circle`, `equalizer` (one bar per day). Text: `text` shrinks to fit, `rise` slides a line up, `wrap` breaks lines, `sticker` slaps a fact on a tilted pill.
+- **Colours come from `P` only, never a hex code.** Each persona has its own look (`LOOKS` in `src/report.html`): it swaps the seven colours in `P`, reshapes `star`, and lays a pattern over `bg`. Light slots (`lime`, `pink`, `orange`, `cream`) take dark text; dark slots (`violet`, `blue`, `black`) take light text. Add `?look=night-shift` to the address to preview a look.
+- **Cards can join in.** `tap(x, y, s)` gets taps in canvas pixels and returns true when it used one. `drag(dx, dy, phase, s)` gets swipes, sideways or, with `axis: 'y'`, up and down; `scroll: true` adds the mouse wheel. `enter()` resets the card each time it's shown, `wait: true` holds the story until the card is used, and `ready()` returning false skips it for now. Keep state on the card (`this.opened`). The `FINAL` frame must show the card fully revealed, whatever the person did. See the pack, the model swipe, the command list and the ticket.
+- `private: 'always'` is for a card that can never be saved, like the first prompt.
 - Open `src/report.html` straight in a browser to see your card with demo data. Add `#3` to the address to jump to the third card. Space pauses.
 - Check the card with small numbers, huge numbers, and an empty year.
 

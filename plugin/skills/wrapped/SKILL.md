@@ -6,7 +6,7 @@ allowed-tools: Bash(npx -y https://github.com/mohamedaminehamdi/agents-wrapped/r
 
 # Agents Wrapped
 
-Agents Wrapped reads the logs Claude Code and Codex keep on this computer and opens the person's year as a story of cards in their browser. It makes no network calls of its own: nothing about their logs leaves the machine.
+Agents Wrapped reads the logs Claude Code and Codex keep on this computer and opens the person's year as a story of cards in their browser. Nothing from their logs leaves the machine. The story page asks GitHub for one public number, the install count.
 
 ## Make the story
 

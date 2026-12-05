@@ -13,9 +13,9 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: #0a0a0a; color: #fff4e0; font: 15px/1.4 "AW Text", system-ui, sans-serif; overflow: hidden; }
+body { background: #0a0a0a; color: #fff4e0; font: 15px/1.4 "AW Text", system-ui, sans-serif; overflow: hidden; display: grid; place-items: center; }
 .stage { position: relative; height: min(100dvh, calc(100vw * 16 / 9)); aspect-ratio: 9 / 16; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 /* Grain only on screen: noise would make each saved PNG several MB. */
 .grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.2; mix-blend-mode: overlay;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
@@ -68,7 +68,7 @@ const DEMO = (() => {
   const hours = Array.from({ length: 24 }, (_, h) => Math.round(520 * Math.exp(-((h - 12) ** 2) / 14) + 160 * Math.exp(-((h - 16) ** 2) / 6) + 20))
   const share = {
     schemaVersion: 1, year: 2026, name: 'Alex Rivera',
-    totals: { prompts: 5779, replies: 47242, sessions: 158, activeDays: 160 },
+    totals: { prompts: 5779, replies: 47242, sessions: 158, activeDays: 160, projects: 5 },
     tokens: {
       measured: { input: 2140000, output: 9380000, cacheRead: 3870000000, cacheWrite: 162000000 },
       estimated: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
@@ -83,6 +83,10 @@ const DEMO = (() => {
     longestSitting: { minutes: 295, date: '2026-09-24', startHour: 11, prompts: 54 },
     actions: { shell: 32551, edit: 4725, read: 3969, search: 64, web: 2116, mcp: 1942, subagent: 260, other: 2706 },
     archetype: { id: 'marathoner', name: 'The Marathoner', blurb: 'Once you start, you don’t stop.' },
+    firstPrompt: { ts: new Date(2026, 3, 7, 9, 14).getTime(), tool: 'claude-code' },
+    promptStyle: { medianWords: 14, prompts: 5779 },
+    languages: [{ name: 'TypeScript', edits: 2140 }, { name: 'Python', edits: 980 }, { name: 'Markdown', edits: 610 }, { name: 'CSS', edits: 420 }, { name: 'SQL', edits: 190 }, { name: 'Shell', edits: 160 }, { name: 'YAML', edits: 120 }, { name: 'Go', edits: 60 }],
+    commands: [{ name: 'git', count: 9120 }, { name: 'npm', count: 6210 }, { name: 'grep', count: 4420 }, { name: 'ls', count: 2980 }, { name: 'pytest', count: 1630 }, { name: 'node', count: 1210 }, { name: 'docker', count: 640 }, { name: 'curl', count: 410 }, { name: 'your own scripts', count: 380 }, { name: 'make', count: 220 }],
   }
   const PERSONAS = {
     conductor: ['The Conductor', 'You don’t code with one agent. You run an orchestra of them.'],
@@ -94,7 +98,8 @@ const DEMO = (() => {
   const look = new URLSearchParams(location.search).get('look')
   if (PERSONAS[look]) share.archetype = { id: look, name: PERSONAS[look][0], blurb: PERSONAS[look][1] }
   const projects = [{ name: 'garden-api', prompts: 2410 }, { name: 'notes-app', prompts: 1288 }, { name: 'dotfiles', prompts: 640 }, { name: 'blog', prompts: 402 }, { name: 'infra', prompts: 188 }]
-  return { stats: { ...share, projects }, share }
+  const firstPrompt = { ...share.firstPrompt, text: 'Make the login page remember me for 30 days, and add a test for it.' }
+  return { stats: { ...share, projects, firstPrompt }, share }
 })()
 
 const { stats, share } = typeof DATA === 'string' ? DEMO : DATA
@@ -352,42 +357,9 @@ function monthLabels(ctx, d, base, color) {
 }
 
 /** A numbered top-5 list that slides in one row at a time. Rows are [name, detail]. */
-function ranked(ctx, s, rows, { y = 660, numColor, nameColor, start = 0.5 }) {
-  rows.slice(0, 5).forEach(([name, detail], i) => {
-    const p = at(s, start + i * 0.18, 0.5)
-    if (p <= 0) return
-    const x = 80 + (1 - p) * 300, ry = y + i * 230
-    fade(ctx, p, () => {
-      text(ctx, String(i + 1), x, ry + 62, F.cond, 180, numColor)
-      text(ctx, name, x + 150, ry, F.black, 64, nameColor, { max: 770 })
-      text(ctx, detail, x + 150, ry + 58, F.text, 36, nameColor, { max: 770 })
-    })
-  })
-}
-
 // ---------- cards ----------
 // A card is { id, alt(d), draw(ctx, d, s), dur?, skip?(d), private? }. `d` is share-safe stats: no project names.
 // See CONTRIBUTING.md.
-
-const hook = {
-  id: 'hook',
-  alt: d => `Agents Wrapped ${d.year}. You didn’t code alone this year.`,
-  draw(ctx, d, s) {
-    bg(ctx, P.black)
-    const g = pop(s, 0.1, 0.9)
-    blob(ctx, 860, 1520, 640 * g, s, P.lime, 0.1, 4)
-    circle(ctx, 860 + Math.cos(s * 0.7 + 2) * 470, 1520 + Math.sin(s * 0.7 + 2) * 470, 120 * g, P.pink)
-    star(ctx, 880, 400, 190 * g, 90 * g, 12, s * 0.35, P.violet)
-    // White through "difference": white on black, deep violet where it crosses the lime.
-    ctx.save()
-    ctx.globalCompositeOperation = 'difference'
-    ;['You', 'didn’t', 'code', 'alone.'].forEach((w, i) => rise(ctx, w, 72, 640 + i * 210, F.black, 230, '#ffffff', at(s, 0.5 + i * 0.18, 0.5)))
-    fade(ctx, at(s, 1.8), () => text(ctx, 'Let’s see who was with you.', 80, 1560, F.black, 52, '#ffffff', { max: 700 }))
-    text(ctx, `agents wrapped ${d.year}`, 80, 140, F.wide, 34, '#ffffff')
-    text(ctx, SITE, 80, H - 70, F.text, 32, '#ffffff')
-    ctx.restore()
-  },
-}
 
 const prompts = {
   id: 'prompts',
@@ -439,93 +411,6 @@ const days = {
   },
 }
 
-const DONUT = () => [P.violet, P.cream, P.black, P.lime] // read at draw time, so the colours follow the palette
-const agents = {
-  id: 'agents',
-  skip: d => !used(d).length,
-  alt: d => {
-    const [top, ...rest] = used(d)
-    return `Agents Wrapped ${d.year}: your number one agent was ${top.name}, with ${pct(top.prompts / Math.max(1, d.totals.prompts))} of your prompts.${rest.length ? ` Then ${rest.map(r => r.name).join(', ')}.` : ''}`
-  },
-  draw(ctx, d, s) {
-    bg(ctx, P.orange)
-    const tools = used(d), top = tools[0], total = Math.max(1, d.totals.prompts)
-    rise(ctx, 'Your number one', 80, 380, F.black, 110, P.black, at(s, 0.15))
-    rise(ctx, 'agent was…', 80, 500, F.black, 110, P.black, at(s, 0.3))
-
-    const cx = 540, cy = 1000, ro = 300, ri = 165, sweep = at(s, 0.6, 1.2)
-    let a0 = -Math.PI / 2 - 1.2 * (1 - at(s, 0.6, 2)) // winds into place
-    tools.forEach((tool, i) => {
-      const a1 = a0 + (tool.prompts / total) * Math.PI * 2 * sweep
-      ctx.beginPath(); ctx.arc(cx, cy, ro, a0, a1); ctx.arc(cx, cy, ri, a1, a0, true); ctx.closePath()
-      ctx.fillStyle = DONUT()[i % 4]
-      ctx.fill()
-      a0 = a1
-    })
-    const p = pop(s, 1.7, 0.6)
-    if (p > 0) text(ctx, top.name, 540, 1490, F.cond, Math.round(230 * Math.min(1, p)), P.black, { align: 'center', max: 920 })
-    sticker(ctx, tools.length === 1 ? 'Every single prompt' : `${pct(top.prompts / total)} of your prompts`, 540, 1630, P.violet, P.cream, pop(s, 2.3), { center: true })
-    if (tools.length > 1) fade(ctx, at(s, 2.7), () => text(ctx, `Then ${tools.slice(1, 3).map(t => `${t.name} (${pct(t.prompts / total)})`).join(', ')}`, 540, 1770, F.text, 36, P.black, { align: 'center' }))
-    brand(ctx, d, P.black)
-  },
-}
-
-const models = {
-  id: 'models',
-  skip: d => !d.models?.length,
-  alt: d => `Agents Wrapped ${d.year}: your top models were ${d.models.slice(0, 5).map(m => m.name).join(', ')}.`,
-  draw(ctx, d, s) {
-    bg(ctx, P.pink)
-    star(ctx, 980, 1760, 320 * pop(s, 0.2, 0.8), 160 * pop(s, 0.2, 0.8), 9, s * 0.3, P.orange)
-    rise(ctx, d.models.length > 1 ? 'Your top models' : 'Your model of the year', 80, 400, F.black, 110, P.black, at(s, 0.15))
-    ranked(ctx, s, d.models.map(m => [m.name, `${num(m.replies)} ${plural(m.replies, 'reply', 'replies')}`]), { numColor: P.violet, nameColor: P.black })
-    brand(ctx, d, P.black)
-  },
-}
-
-const ACTION_WORDS = {
-  shell: ['Your agents ran', 'shell command'],
-  edit: ['Your agents made', 'file edit'],
-  read: ['Your agents made', 'file read'],
-  search: ['Your agents ran', 'code search', 'code searches'],
-  web: ['Your agents made', 'web lookup'],
-  mcp: ['Your agents made', 'MCP tool call'],
-  subagent: ['You sent off', 'subagent'],
-}
-const topAction = d => Object.entries(d.actions).filter(([k, n]) => k in ACTION_WORDS && n > 0).sort((a, b) => b[1] - a[1])[0]
-
-const actions = {
-  id: 'actions',
-  skip: d => !topAction(d),
-  alt: d => {
-    const [kind, n] = topAction(d)
-    const [above, one, many] = ACTION_WORDS[kind]
-    return `Agents Wrapped ${d.year}: ${above.toLowerCase()} ${num(n)} ${plural(n, one, many)}.`
-  },
-  draw(ctx, d, s) {
-    bg(ctx, P.violet)
-    const [kind, n] = topAction(d)
-    const [above, one, many] = ACTION_WORDS[kind]
-    rise(ctx, above, 80, 380, F.black, 100, P.cream, at(s, 0.15))
-    if (s > 0.4) text(ctx, num(count(n, s, 0.4, 1.3)), 80, 760, F.cond, 400, P.lime, { shadow: P.black })
-    fade(ctx, at(s, 1.3, 0.4), () => text(ctx, plural(n, one, many), 80, 870, F.wide, 76, P.cream))
-    const all = Object.values(d.actions).reduce((a, b) => a + b, 0)
-    const ratio = n / Math.max(1, d.totals.prompts)
-    sticker(ctx, ratio >= 1.5 ? `${times(ratio)} for every prompt you typed` : `${num(all)} actions in all`, 80, 990, P.pink, P.black, pop(s, 2.2))
-
-    // One dot per `unit`, popping in like popcorn.
-    let unit = 1, k = 0
-    while (n / unit > 280) unit = [1, 2, 5][++k % 3] * 10 ** Math.floor(k / 3) // 1, 2, 5, 10, 20, 50…
-    const dots = Math.max(1, Math.round(n / unit))
-    for (let i = 0; i < dots; i++) {
-      const p = pop(s, 0.9 + i * 0.004, 0.35)
-      if (p <= 0) break
-      circle(ctx, 103 + (i % 20) * 46, 1110 + Math.floor(i / 20) * 46, 17 * p, P.lime)
-    }
-    fade(ctx, at(s, 1.6), () => text(ctx, unit === 1 ? `Each dot is one ${one}` : `Each dot is ${num(unit)} ${many ?? one + 's'}`, 80, H - 130, F.text, 34, P.cream))
-    brand(ctx, d, P.cream)
-  },
-}
 
 const SCALE = [[1e9, 'billion '], [1e6, 'million '], [1, '']]
 const tokens = {
@@ -736,20 +621,6 @@ const persona = {
 }
 
 // Private: draws from the full stats, and can't be saved unless the user ran with --share-projects.
-const projects = {
-  id: 'projects',
-  private: true,
-  skip: d => !d.projects?.length,
-  alt: d => `Agents Wrapped ${d.year}: your top projects were ${d.projects.map(p => p.name).join(', ')}.`,
-  draw(ctx, d, s) {
-    bg(ctx, P.black)
-    blob(ctx, 120, 1760, 320 * pop(s, 0.2, 0.8), s, P.violet, 0.12, 5)
-    rise(ctx, 'Your top projects', 80, 400, F.black, 110, P.cream, at(s, 0.15))
-    ranked(ctx, s, d.projects.map(p => [p.name, `${num(p.prompts)} ${plural(p.prompts, 'prompt')}`]), { numColor: P.lime, nameColor: P.cream })
-    brand(ctx, d, P.cream)
-  },
-}
-
 const summary = {
   id: 'summary',
   alt: d => `Agents Wrapped ${d.year}: ${d.archetype.name}. ${num(d.totals.prompts)} prompts over ${num(d.totals.activeDays)} days, mostly with ${used(d)[0]?.name ?? 'AI agents'}.`,
@@ -836,8 +707,540 @@ const outro = {
 }
 
 
-// Story order: hook, the big numbers, the habits, the moments, the reveal, the finale.
-const CARDS = [hook, prompts, days, agents, models, actions, tokens, rhythm, biggest, sitting, teaser, persona, projects, summary, outro]
+// ---------- interactive cards ----------
+// A card can join in:
+// - `tap(x, y, s)` gets a tap in canvas pixels; return true when the card used it (otherwise it moves the story on).
+// - `drag(dx, dy, phase, s)` gets swipes: sideways, or up and down with `axis: 'y'`. `scroll: true` adds the mouse wheel.
+// - `enter()` resets the card each time it's shown. `wait: true` holds the story until the card has been used.
+// - `ready()` returning false skips the card for now (the live count, before it has loaded).
+// After any use the story moves on a few seconds later. Saved images and reduced motion draw FINAL, which must
+// show the card fully revealed.
+
+const buckle = {
+  id: 'buckle', dur: 3.4,
+  alt: () => 'Buckle up.',
+  draw(ctx, d, s) {
+    const flash = s > 0.6 && s < 0.78
+    bg(ctx, flash ? P.lime : P.black)
+    // Speed lines rushing out from the middle.
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.lineCap = 'round'
+    ctx.strokeStyle = flash ? P.black : mix(P.black, P.cream, 0.2)
+    const r = seeded(3)
+    for (let k = 0; k < 64; k++) {
+      const a = r() * Math.PI * 2, speed = 0.6 + r(), len = 60 + r() * 240, far = ((r() * 1400 + s * 900 * speed) % 1400) + 140
+      ctx.lineWidth = 4 + r() * 8
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * far, Math.sin(a) * far); ctx.lineTo(Math.cos(a) * (far + len), Math.sin(a) * (far + len)); ctx.stroke()
+    }
+    ctx.restore()
+    const shake = Math.sin(s * 70) * 16 * Math.max(0, 1 - Math.abs(s - 0.7) / 0.5)
+    const fg = flash ? P.black : P.cream
+    if (s > 0.05) {
+      const z = 1 + 2.5 * (1 - at(s, 0.05, 0.4))
+      ctx.save(); ctx.translate(W / 2 + shake, 980); ctx.scale(z, z)
+      text(ctx, 'Buckle', 0, 0, F.cond, 360, fg, { align: 'center', max: 1000 })
+      ctx.restore()
+    }
+    if (s > 0.45) {
+      const z = 1 + 3 * (1 - at(s, 0.45, 0.16))
+      ctx.save(); ctx.translate(W / 2 - shake, 1330); ctx.scale(z, z)
+      text(ctx, 'up.', 0, 0, F.cond, 440, flash ? P.violet : P.lime, { align: 'center', shadow: flash ? undefined : P.violet })
+      ctx.restore()
+    }
+    fade(ctx, at(s, 1.5), () => text(ctx, `Your ${d.year} with AI agents is ready.`, W / 2, 1560, F.black, 46, P.cream, { align: 'center' }))
+    brand(ctx, d, fg)
+  },
+}
+
+const hello = {
+  id: 'hello',
+  alt: d => `${firstName(d) ? `${firstName(d)}, this` : 'This'} was your ${d.year} with AI agents.`,
+  draw(ctx, d, s) {
+    bg(ctx, P.violet)
+    // The logo, a lime disc with a violet moon, spins in; three dots orbit it.
+    const g = pop(s, 0.15, 0.8)
+    ctx.save(); ctx.translate(W / 2, 700); ctx.rotate((1 - g) * -2.5 + Math.sin(s * 1.2) * 0.06); ctx.scale(g, g)
+    circle(ctx, 0, 0, 230, P.lime)
+    circle(ctx, 70, -60, 90, P.violet)
+    ctx.restore()
+    ;[P.pink, P.cream, P.orange].forEach((c, k) => {
+      const a = s * (0.7 + k * 0.35) + k * 2.1, rr = 330 + k * 45
+      circle(ctx, W / 2 + Math.cos(a) * rr, 700 + Math.sin(a) * rr * 0.9, 24 * g, c)
+    })
+    const first = firstName(d)
+    if (first) rise(ctx, `${first},`, W / 2, 1240, F.cond, 210, P.cream, at(s, 0.9), { align: 'center', shadow: P.black, max: 920 })
+    rise(ctx, 'this was your year', W / 2, first ? 1380 : 1260, F.black, 78, P.cream, at(s, 1.2), { align: 'center' })
+    rise(ctx, 'with AI agents.', W / 2, first ? 1480 : 1360, F.black, 78, P.lime, at(s, 1.4), { align: 'center' })
+    brand(ctx, d, P.cream)
+  },
+}
+
+const MOVE_NAMES = { shell: 'Shell commands', edit: 'File edits', read: 'File reads', search: 'Code searches', web: 'Web lookups', mcp: 'MCP calls', subagent: 'Subagents' }
+const topTool = d => [...used(d)].sort((a, b) => b.prompts - a.prompts)[0]
+const initials = name => name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
+
+/** A trading card for your top agent: its prompts, its best moves, your top model. */
+function tradingCard(ctx, d, cx, cy, k, shine) {
+  const tool = topTool(d), share = tool.prompts / Math.max(1, d.totals.prompts)
+  const w = 760, h = 1100
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-w / 2, -h / 2)
+  ctx.fillStyle = P.black; ctx.beginPath(); ctx.roundRect(14, 18, w, h, 40); ctx.fill()
+  ctx.fillStyle = P.lime; ctx.beginPath(); ctx.roundRect(0, 0, w, h, 40); ctx.fill()
+  ctx.fillStyle = P.cream; ctx.beginPath(); ctx.roundRect(24, 24, w - 48, h - 48, 26); ctx.fill()
+  text(ctx, tool.name, 56, 110, F.black, 60, P.black, { max: 420 })
+  text(ctx, `${num(tool.prompts)}`, w - 56, 110, F.cond, 70, P.violet, { align: 'right', max: 230 })
+  text(ctx, 'prompts', w - 56, 150, F.text, 30, P.black, { align: 'right' })
+  // The art window.
+  ctx.save(); ctx.beginPath(); ctx.roundRect(56, 190, w - 112, 470, 18); ctx.clip()
+  ctx.fillStyle = P.blue; ctx.fillRect(56, 190, w - 112, 470)
+  star(ctx, w / 2, 425, 300, 150, 12, 0.3, P.pink)
+  text(ctx, initials(tool.name), w / 2, 500, F.cond, 300, P.cream, { align: 'center', shadow: P.black })
+  ctx.restore()
+  // Its best moves.
+  const moves = Object.entries(d.actions).filter(([key, n]) => MOVE_NAMES[key] && n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3)
+  moves.forEach(([key, n], i) => {
+    const y = 740 + i * 92
+    circle(ctx, 84, y - 12, 18, [P.violet, P.pink, P.orange][i])
+    text(ctx, MOVE_NAMES[key], 120, y, F.black, 42, P.black, { max: 380 })
+    text(ctx, num(n), w - 56, y, F.cond, 52, P.black, { align: 'right', max: 200 })
+  })
+  ctx.fillStyle = P.black; ctx.fillRect(56, 1000 - 64, w - 112, 3)
+  const model = d.models[0]?.name
+  if (model) text(ctx, `Top model: ${model}`, 56, 990, F.text, 32, P.black, { max: w - 112 })
+  text(ctx, share >= 0.9 ? 'Legendary' : share >= 0.5 ? 'Rare' : 'Common', 56, 1040, F.black, 34, P.violet)
+  text(ctx, `${pct(share)} of your prompts`, w - 56, 1040, F.text, 32, P.black, { align: 'right' })
+  // A shine sweeps across once.
+  if (shine > 0 && shine < 1) {
+    ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, w, h, 40); ctx.clip()
+    const x = -400 + shine * (w + 800)
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 140, 0); ctx.lineTo(x - 260, h); ctx.lineTo(x - 400, h); ctx.fill()
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
+const pack = {
+  id: 'pack', wait: true,
+  skip: d => !used(d).length,
+  alt: d => `Agents Wrapped ${d.year}: your top agent card, ${topTool(d).name}, ${num(topTool(d).prompts)} prompts.`,
+  enter() { this.opened = null },
+  tap(x, y, s) { if (this.opened != null) return false; this.opened = s; return true },
+  draw(ctx, d, s) {
+    bg(ctx, P.black)
+    const t = s >= FINAL ? 99 : this.opened == null ? -1 : s - this.opened // seconds since the pack was torn open
+    if (t < 1.4) {
+      // The pack floats, shimmers, and waits to be torn open.
+      const drop = t < 0 ? 0 : at(t, 0.5, 0.8) * 1500
+      const px = W / 2, py = 1000 + Math.sin(s * 2) * 14 + drop, w = 600, h = 860
+      ctx.save(); ctx.translate(px, py); ctx.rotate(Math.sin(s * 1.3) * 0.04)
+      ctx.save(); ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 30); ctx.clip()
+      ctx.fillStyle = P.violet; ctx.fillRect(-w / 2, -h / 2, w, h)
+      ;[P.pink, P.lime, P.blue, P.orange].forEach((c, i) => {
+        ctx.fillStyle = c; ctx.globalAlpha = 0.32
+        const off = ((s * 160 + i * 300) % 1200) - 600
+        ctx.beginPath(); ctx.moveTo(off - 300, -h / 2); ctx.lineTo(off - 160, -h / 2); ctx.lineTo(off + 140, h / 2); ctx.lineTo(off, h / 2); ctx.fill()
+      })
+      ctx.globalAlpha = 1
+      star(ctx, 0, 40, 250, 150, 14, s * 0.4, P.lime)
+      text(ctx, 'agents wrapped', 0, -170, F.wide, 40, P.cream, { align: 'center' })
+      text(ctx, String(d.year), 0, 130, F.cond, 230, P.black, { align: 'center' })
+      ctx.restore()
+      // Crimped ends; the top one tears away.
+      const crimp = (y, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-w / 2, y); for (let x = -w / 2; x <= w / 2; x += 30) ctx.lineTo(x, y + ((x / 30) % 2 ? 26 : 0)); ctx.lineTo(w / 2, y + 60); ctx.lineTo(-w / 2, y + 60); ctx.fill() }
+      crimp(h / 2 - 60, mix(P.violet, P.black, 0.35))
+      const tear = t < 0 ? 0 : at(t, 0, 0.45)
+      ctx.save(); ctx.translate(-tear * 200, -tear * 700); ctx.rotate(-tear * 0.7); ctx.globalAlpha = 1 - tear
+      crimp(-h / 2, mix(P.violet, P.black, 0.35))
+      ctx.restore()
+      ctx.restore()
+      if (t < 0) {
+        fade(ctx, at(s, 0.2), () => {
+          text(ctx, `You worked with ${d.models.length} ${plural(d.models.length, 'model')}`, W / 2, 300, F.black, 64, P.cream, { align: 'center' })
+          text(ctx, `and ${used(d).length} ${plural(used(d).length, 'agent')}. Here’s your top one.`, W / 2, 380, F.black, 48, P.cream, { align: 'center' })
+        })
+        fade(ctx, 0.55 + 0.45 * Math.sin(s * 4), () => text(ctx, 'Tap to open', W / 2, 1600, F.black, 56, P.cream, { align: 'center' }))
+      }
+    }
+    if (t >= 0.25) {
+      const k = 0.55 + 0.45 * pop(t, 0.25, 0.9)
+      star(ctx, W / 2, 980, 620 * at(t, 0.5, 0.8), 380 * at(t, 0.5, 0.8), 18, s * 0.2, P.violet)
+      tradingCard(ctx, d, W / 2, 980 - (1 - at(t, 0.25, 0.9)) * 300, k, (t - 1.3) / 1)
+      fade(ctx, at(t, 1.2), () => text(ctx, 'Your top agent', W / 2, 330, F.black, 72, P.cream, { align: 'center' }))
+    }
+    brand(ctx, d, P.cream)
+  },
+}
+
+const swipeModels = {
+  id: 'swipe-models', dur: 10,
+  skip: d => d.models.length < 2,
+  alt: d => `Agents Wrapped ${d.year}: your models, ${d.models.slice(0, 5).map(m => m.name).join(', ')}.`,
+  enter() { this.pos = 0; this.from = 0; this.snapAt = -9; this.dragX = 0; this.touched = false },
+  drag(dx, dy, phase, s) {
+    const n = Math.min(5, share.models.length), now = this.where(s, n)
+    if (!this.touched) { this.touched = true; this.pos = now; this.from = now }
+    if (phase === 'move') { this.dragX += dx; return true }
+    this.from = now
+    this.pos = Math.max(0, Math.min(n - 1, Math.round(now)))
+    this.dragX = 0
+    this.snapAt = s
+    return true
+  },
+  /** Where the carousel is: it glides through on its own until touched; the saved card shows number one. */
+  where(s, n) {
+    if (s >= FINAL) return 0
+    if (!this.touched) { const k = Math.max(0, (s - 1.6) / 2.2), i = Math.floor(k); return Math.min(n - 1, i + at(k - i, 0, 0.3)) }
+    if (this.dragX) return this.pos - this.dragX / 640
+    return this.from + (this.pos - this.from) * at(s, this.snapAt, 0.35)
+  },
+  draw(ctx, d, s) {
+    const list = d.models.slice(0, 5), n = list.length, total = list.reduce((a, m) => a + m.replies, 0)
+    bg(ctx, P.pink)
+    rise(ctx, 'Swipe through', 80, 330, F.black, 100, P.black, at(s, 0.1))
+    rise(ctx, 'your models', 80, 445, F.black, 100, P.black, at(s, 0.25))
+    const pos = this.where(s, n), g = pop(s, 0.4, 0.7)
+    const sleeves = [P.violet, P.blue, P.black, P.orange, P.lime]
+    list.map((m, i) => ({ m, i, off: i - pos })).filter(o => Math.abs(o.off) < 2.2).sort((a, b) => Math.abs(b.off) - Math.abs(a.off)).forEach(({ m, i, off }) => {
+      const x = W / 2 + off * 660, k = (1 - Math.min(1, Math.abs(off)) * 0.2) * g, size = 620, light = i >= 3
+      ctx.save(); ctx.translate(x, 1040); ctx.rotate(off * 0.08); ctx.scale(k, k)
+      // A record slides out of the sleeve in front and spins.
+      if (Math.abs(off) < 0.5) {
+        const out = at(s, 0.9, 0.6) * (1 - Math.abs(off) * 2) * 200
+        ctx.save(); ctx.translate(out, 0); ctx.rotate(s * 1.5)
+        circle(ctx, 0, 0, 290, '#111111')
+        ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 3
+        for (let rr = 120; rr < 285; rr += 18) { ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke() }
+        circle(ctx, 0, 0, 90, P.lime); circle(ctx, 30, -20, 22, P.black)
+        ctx.restore()
+      }
+      ctx.fillStyle = P.black; ctx.fillRect(-size / 2 + 14, -size / 2 + 16, size, size)
+      ctx.fillStyle = sleeves[i]; ctx.fillRect(-size / 2, -size / 2, size, size)
+      const fg = light ? P.black : P.cream
+      text(ctx, `#${i + 1}`, -size / 2 + 40, -size / 2 + 170, F.cond, 170, fg)
+      const lines = wrap(ctx, m.name, F.black, 64, size - 80).slice(0, 3)
+      lines.forEach((line, j) => text(ctx, line, -size / 2 + 40, size / 2 - 120 - (lines.length - 1 - j) * 70, F.black, 64, fg, { max: size - 80 }))
+      text(ctx, `${num(m.replies)} replies, ${pct(m.replies / Math.max(1, total))}`, -size / 2 + 40, size / 2 - 50, F.text, 34, fg, { max: size - 80 })
+      ctx.restore()
+    })
+    // Dots, and a nudge to swipe until they do.
+    list.forEach((_, i) => circle(ctx, W / 2 + (i - (n - 1) / 2) * 44, 1440, Math.abs(i - pos) < 0.5 ? 14 : 9, Math.abs(i - pos) < 0.5 ? P.black : mix(P.pink, P.black, 0.35)))
+    if (!this.touched && s < FINAL) fade(ctx, at(s, 1.2) * (0.6 + 0.4 * Math.sin(s * 4)), () => text(ctx, 'Swipe to browse', W / 2, 1560, F.black, 46, P.black, { align: 'center' }))
+    brand(ctx, d, P.black)
+  },
+}
+
+const jump = {
+  id: 'jump', private: true, dur: 6,
+  skip: d => !(d.projects?.length >= 2),
+  alt: d => `You jumped between ${num(d.totals.projects ?? d.projects.length)} projects this year.`,
+  draw(ctx, d, s) {
+    bg(ctx, P.blue)
+    const list = d.projects.slice(0, 9), n = list.length
+    rise(ctx, 'You jumped between', 80, 330, F.black, 90, P.cream, at(s, 0.1))
+    if (s > 0.3) text(ctx, `${num(count(d.totals.projects ?? d.projects.length, s, 0.3, 0.8))} projects`, 80, 520, F.cond, 200, P.lime, { shadow: P.black })
+    // The tiles shuffle around, then settle into rank order.
+    const cols = 3, tw = 290, th = 300, gap = 22, x0 = (W - (cols * tw + (cols - 1) * gap)) / 2, y0 = 720
+    const step = Math.floor(s / 0.55), f = at(s - step * 0.55, 0, 0.35), done = s > 4
+    const order = k => { if (done || k <= 0) return list.map((_, i) => i); const r = seeded(k * 31 + 7), a = list.map((_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+    const from = order(step), to = done ? order(0) : order(step + 1)
+    const tile = slot => [x0 + (slot % cols) * (tw + gap), y0 + Math.floor(slot / cols) * (th + gap)]
+    const colors = [P.lime, P.pink, P.orange, P.cream, P.violet, P.black]
+    list.forEach((p, i) => {
+      const [ax, ay] = tile(from.indexOf(i)), [bx, by] = tile(to.indexOf(i)), t = done ? at(s, 4, 0.5) : f
+      const x = ax + (bx - ax) * t, y = ay + (by - ay) * t, g = pop(s, 0.5 + i * 0.06, 0.5)
+      if (g <= 0) return
+      const c = colors[i % colors.length], fg = [P.violet, P.black].includes(c) ? P.cream : P.black
+      ctx.save(); ctx.translate(x + tw / 2, y + th / 2); ctx.scale(g, g); ctx.rotate(done ? 0 : Math.sin(s * 3 + i) * 0.04)
+      ctx.fillStyle = P.black; ctx.beginPath(); ctx.roundRect(-tw / 2 + 8, -th / 2 + 10, tw, th, 22); ctx.fill()
+      ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(-tw / 2, -th / 2, tw, th, 22); ctx.fill()
+      wrap(ctx, p.name, F.black, 40, tw - 40).slice(0, 3).forEach((line, j) => text(ctx, line, -tw / 2 + 20, -th / 2 + 60 + j * 46, F.black, 40, fg, { max: tw - 40 }))
+      ctx.restore()
+    })
+    brand(ctx, d, P.cream)
+  },
+}
+
+/** Your top projects, one per card: #3, then #2, then #1. */
+const rankCard = r => ({
+  id: `project-${r}`, private: true,
+  skip: d => !(d.projects?.length >= r),
+  alt: d => `Your number ${r} project: ${d.projects[r - 1].name}, with ${num(d.projects[r - 1].prompts)} prompts.`,
+  draw(ctx, d, s) {
+    const p = d.projects[r - 1], ground = [P.lime, P.orange, P.pink][r - 1]
+    bg(ctx, ground)
+    // A giant outlined rank number turns into place.
+    const g = pop(s, 0.1, 0.8)
+    ctx.save(); ctx.translate(W - 50, 1700); ctx.rotate((1 - g) * 0.6 - 0.08); ctx.scale(g, g)
+    ctx.font = `1000px "${F.cond}"`; ctx.textAlign = 'right'; ctx.lineWidth = 14; ctx.strokeStyle = P.black
+    ctx.strokeText(String(r), 0, 0)
+    ctx.restore()
+    rise(ctx, `Your number ${r} project`, 80, 380, F.black, 84, P.black, at(s, 0.3))
+    const lines = wrap(ctx, p.name, F.cond, 220, W - 160).slice(0, 2)
+    lines.forEach((line, j) => rise(ctx, line, 80, 640 + j * 220, F.cond, 220, P.cream, at(s, 0.6 + j * 0.15), { shadow: P.black }))
+    sticker(ctx, `${num(p.prompts)} ${plural(p.prompts, 'prompt')}`, 80, 1000 + (lines.length - 1) * 220, P.violet, P.cream, pop(s, 1.3))
+    countedFrom(ctx, d, P.black)
+    brand(ctx, d, P.black)
+  },
+})
+
+const firstName = d => d.name?.trim().split(/\s+/)[0]
+
+// One request to GitHub's public API for the install count. Nothing from your logs is sent; offline, the card is skipped.
+let installs = null
+fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped/releases?per_page=100')
+  .then(r => (r.ok ? r.json() : []))
+  .then(releases => {
+    const n = releases.flatMap(r => r.assets ?? []).filter(a => a.name === 'agents-wrapped.tgz').reduce((sum, a) => sum + a.download_count, 0)
+    if (n > 0) installs = n
+  })
+  .catch(() => {})
+
+const crowd = {
+  id: 'crowd',
+  ready: () => installs != null,
+  alt: () => `Agents Wrapped has been installed ${num(installs ?? 0)} times. One of them is yours.`,
+  draw(ctx, d, s) {
+    const n = installs ?? 0
+    bg(ctx, P.orange)
+    rise(ctx, 'Agents Wrapped has', 80, 330, F.black, 96, P.black, at(s, 0.1))
+    rise(ctx, 'been installed', 80, 440, F.black, 96, P.black, at(s, 0.25))
+    if (s > 0.4) text(ctx, num(count(n, s, 0.4, 1.4)), 80, 700, F.cond, 300, P.cream, { shadow: P.black })
+    fade(ctx, at(s, 1.6), () => text(ctx, `${plural(n, 'time')}. This one’s yours.`, 80, 800, F.black, 56, P.black))
+    // A crowd of dots ripples out from the middle. The lime one is you.
+    const cols = 17, rows = 14, gap = 54, x0 = (W - (cols - 1) * gap) / 2, y0 = 920, mid = [W / 2, y0 + ((rows - 1) * gap) / 2]
+    const me = Math.floor(rows / 2) * cols + Math.floor(cols / 2)
+    for (let i = 0; i < cols * rows; i++) {
+      const x = x0 + (i % cols) * gap, y = y0 + Math.floor(i / cols) * gap
+      const g = pop(s, 0.6 + Math.hypot(x - mid[0], y - mid[1]) / 700, 0.4)
+      if (i !== me) circle(ctx, x, y, 13 * g, P.black)
+    }
+    const [mx, my] = [x0 + (me % cols) * gap, y0 + Math.floor(me / cols) * gap], pulse = (s * 0.8) % 1
+    if (s > 2) { ctx.save(); ctx.strokeStyle = P.lime; ctx.lineWidth = 6; ctx.globalAlpha = 1 - pulse; ctx.beginPath(); ctx.arc(mx, my, 20 + pulse * 60, 0, Math.PI * 2); ctx.stroke(); ctx.restore() }
+    circle(ctx, mx, my, 20 * pop(s, 1.8, 0.5), P.lime)
+    brand(ctx, d, P.black)
+  },
+}
+
+const first = {
+  id: 'first-prompt', private: 'always',
+  skip: d => !d.firstPrompt?.text,
+  alt: d => `Your first prompt of ${d.year}, on ${fmtDay(dayKey(new Date(d.firstPrompt.ts)))}: “${d.firstPrompt.text}”`,
+  draw(ctx, d, s) {
+    const f = d.firstPrompt, when = new Date(f.ts), tool = d.tools.find(t => t.id === f.tool)?.name ?? f.tool
+    const hhmm = `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`
+    bg(ctx, P.cream)
+    rise(ctx, 'It all started on', 80, 340, F.black, 90, P.black, at(s, 0.1))
+    rise(ctx, fmtDay(dayKey(when)), 80, 590, F.cond, 260, P.violet, at(s, 0.3), { shadow: P.black })
+    fade(ctx, at(s, 0.7), () => text(ctx, `at ${hhmm}, in ${tool}, when you typed:`, 80, 690, F.black, 46, P.black))
+    // The prompt types itself out in a chat bubble.
+    const px = f.text.length < 90 ? 64 : f.text.length < 200 ? 54 : 46, lh = Math.round(px * 1.32)
+    let lines = wrap(ctx, f.text, F.text, px, 800)
+    if (lines.length > 9) lines = [...lines.slice(0, 8), `${lines[8].replace(/\s*\S*$/, '')}…`]
+    const top = 780, h = 80 + lines.length * lh, g = pop(s, 0.9, 0.5)
+    star(ctx, 900, 1620, 300 * pop(s, 1.6, 0.8), 170 * pop(s, 1.6, 0.8), 12, s * 0.3, P.lime)
+    if (g > 0) {
+      ctx.save(); ctx.translate(80, top); ctx.scale(g, g)
+      ctx.fillStyle = P.black; ctx.beginPath(); ctx.roundRect(12, 14, 920, h, 44); ctx.fill()
+      ctx.fillStyle = P.violet; ctx.beginPath(); ctx.roundRect(0, 0, 920, h, 44); ctx.fill()
+      ctx.beginPath(); ctx.moveTo(60, h - 2); ctx.lineTo(40, h + 50); ctx.lineTo(130, h - 2); ctx.fill()
+      let left = s >= FINAL ? Infinity : Math.max(0, (s - 1.3) * 40)
+      lines.forEach((line, i) => {
+        if (left <= 0) return
+        const part = line.slice(0, Math.floor(left))
+        left -= line.length
+        text(ctx, part, 50, 40 + px * 0.95 + i * lh, F.text, px, P.cream)
+        if (left < 0 && Math.sin(s * 9) > 0) { ctx.font = `${px}px "${F.text}"`; ctx.fillStyle = P.lime; ctx.fillRect(54 + ctx.measureText(part).width, 40 + i * lh, 6, px * 1.05) }
+      })
+      ctx.restore()
+    }
+    fade(ctx, at(s, 2.5), () => text(ctx, 'Only you can see this card. It can’t be saved.', 80, H - 140, F.text, 34, P.black))
+    brand(ctx, d, P.black)
+  },
+}
+
+const STYLES = [[4, 'The Telegraph', 'Short, sharp, done.'], [12, 'The Texter', 'Quick notes, sent fast.'], [40, 'The Briefer', 'You give your agents a proper brief.'], [Infinity, 'The Novelist', 'You write your agents essays.']]
+const styleOf = d => STYLES.find(([max]) => d.promptStyle.medianWords <= max)
+
+const style = {
+  id: 'prompt-style',
+  skip: d => !d.promptStyle?.medianWords,
+  alt: d => `Your prompt style: ${styleOf(d)[1]}, about ${d.promptStyle.medianWords} words a prompt.`,
+  draw(ctx, d, s) {
+    const n = d.promptStyle.medianWords, [, name, line] = styleOf(d), [the, ...rest] = name.split(' ')
+    bg(ctx, P.violet)
+    rise(ctx, 'Your prompt style', 80, 330, F.black, 90, P.cream, at(s, 0.1))
+    rise(ctx, the, 80, 450, F.black, 90, P.cream, at(s, 0.3))
+    rise(ctx, rest.join(' '), 80, 660, F.cond, 230, P.lime, at(s, 0.45), { shadow: P.black })
+    // One block per word of a typical prompt drops into place, like a line being typed.
+    const r = seeded(5), k = Math.min(n, 42)
+    let x = 80, y = 780
+    for (let i = 0; i < k; i++) {
+      const w = 60 + r() * 150
+      if (x + w > W - 80) { x = 80; y += 84 }
+      const g = pop(s, 0.9 + i * 0.045, 0.45)
+      if (g > 0) {
+        ctx.fillStyle = i === k - 1 ? P.lime : i % 3 ? P.cream : mix(P.cream, P.violet, 0.3)
+        ctx.globalAlpha = i === k - 1 && s > 3 ? 0.55 + 0.45 * Math.sin(s * 6) : 1
+        ctx.beginPath(); ctx.roundRect(x, y - (1 - g) * 220, w, 56, 28); ctx.fill()
+        ctx.globalAlpha = 1
+      }
+      x += w + 16
+    }
+    sticker(ctx, `${n} ${plural(n, 'word')} a prompt, usually`, 80, y + 170, P.pink, P.black, pop(s, 0.9 + k * 0.045 + 0.3))
+    fade(ctx, at(s, 1.4 + k * 0.045), () => text(ctx, line, 80, y + 300, F.black, 50, P.cream))
+    brand(ctx, d, P.cream)
+  },
+}
+
+/** Lay the top languages out as bubbles, biggest in the middle. */
+const bubbleCache = new WeakMap()
+function bubbles(list) {
+  if (bubbleCache.has(list)) return bubbleCache.get(list)
+  const top = list.slice(0, 12), most = top[0].edits, placed = []
+  for (const l of top) {
+    const r = Math.max(50, 200 * Math.sqrt(l.edits / most))
+    for (let a = 0, rad = 0; rad < 900; a += 0.4, rad += 3) {
+      const x = 540 + Math.cos(a) * rad, y = 1190 + Math.sin(a) * rad * 1.15
+      const inside = x - r > 50 && x + r < W - 50 && y - r > 630 && y + r < H - 170
+      if (inside && placed.every(p => Math.hypot(p.x - x, p.y - y) > p.r + r + 26)) { placed.push({ ...l, x, y, r }); break }
+    }
+  }
+  bubbleCache.set(list, placed)
+  return placed
+}
+
+const langs = {
+  id: 'languages',
+  skip: d => !(d.languages?.length >= 2),
+  alt: d => `Your agents worked in ${d.languages.length} languages, mostly ${d.languages.slice(0, 3).map(l => l.name).join(', ')}.`,
+  draw(ctx, d, s) {
+    bg(ctx, P.black)
+    rise(ctx, 'Your agents spoke', 80, 330, F.black, 90, P.cream, at(s, 0.1))
+    if (s > 0.3) text(ctx, `${count(d.languages.length, s, 0.3, 0.8)} ${plural(d.languages.length, 'language')}`, 80, 540, F.cond, 200, P.lime, { shadow: P.violet })
+    const colors = [P.lime, P.pink, P.orange, P.cream, P.violet, P.blue]
+    bubbles(d.languages).forEach((b, i) => {
+      const g = pop(s, 0.9 + i * 0.12, 0.6)
+      if (g <= 0) return
+      const x = b.x + Math.sin(s * 0.9 + i * 1.7) * 10, y = b.y + Math.cos(s * 0.8 + i * 1.1) * 10, c = colors[i % colors.length]
+      const fg = [P.violet, P.blue].includes(c) ? P.cream : P.black
+      circle(ctx, x, y, b.r * g, c)
+      if (g < 0.6) return
+      const px = Math.min(64, b.r * 0.42)
+      text(ctx, b.name, x, y + (b.r > 110 ? -6 : px * 0.35), F.black, px, fg, { align: 'center', max: b.r * 1.7 })
+      if (b.r > 110) text(ctx, `${num(b.edits)} edits`, x, y + px * 0.9, F.text, Math.max(32, b.r * 0.17), fg, { align: 'center', max: b.r * 1.6 })
+    })
+    brand(ctx, d, P.cream)
+  },
+}
+
+const commands = {
+  id: 'commands', axis: 'y', scroll: true, dur: 10,
+  skip: d => !(d.commands?.length >= 3),
+  alt: d => `The commands your agents ran most: ${d.commands.slice(0, 5).map(c => c.name).join(', ')}.`,
+  enter() { this.y = 0; this.touched = false },
+  drag(dx, dy) { this.touched = true; this.y -= dy; return true },
+  draw(ctx, d, s) {
+    const list = d.commands.slice(0, 10), rowH = 230, top = 560, view = H - 170 - top, maxY = Math.max(0, list.length * rowH - view)
+    if (this.touched) this.y = Math.max(0, Math.min(maxY, this.y))
+    // It glides down on its own until you scroll it; the saved card shows the top five.
+    const y = s >= FINAL ? 0 : this.touched ? this.y : maxY * ease(clamp((s - 2.2) / 6))
+    bg(ctx, P.lime)
+    rise(ctx, 'The commands your', 80, 330, F.black, 86, P.black, at(s, 0.1))
+    rise(ctx, 'agents ran most', 80, 435, F.black, 86, P.black, at(s, 0.25))
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top - 20, W, view + 20); ctx.clip()
+    const most = list[0].count
+    list.forEach((c, i) => {
+      const ry = top + i * rowH - y
+      if (ry < top - rowH - 40 || ry > top + view + 40) return
+      const g = at(s, 0.5 + Math.min(i, 5) * 0.1, 0.5)
+      ctx.save(); ctx.translate(-(1 - g) * 400, 0)
+      text(ctx, String(i + 1), 80, ry + 160, F.cond, 170, P.violet, { shadow: P.black })
+      text(ctx, c.name, 260, ry + 95, F.black, 74, P.black, { max: 740 })
+      ctx.fillStyle = P.black
+      ctx.beginPath(); ctx.roundRect(260, ry + 125, Math.max(24, (740 * c.count) / most) * at(s, 0.9 + Math.min(i, 5) * 0.1, 0.8), 24, 12); ctx.fill()
+      text(ctx, `${num(c.count)} ${plural(c.count, 'run')}`, 260, ry + 200, F.text, 38, P.black)
+      ctx.restore()
+    })
+    ctx.restore()
+    if (maxY > 0) {
+      const th = (view * view) / (view + maxY)
+      ctx.fillStyle = mix(P.lime, P.black, 0.2); ctx.beginPath(); ctx.roundRect(W - 34, top, 10, view, 5); ctx.fill()
+      ctx.fillStyle = P.black; ctx.beginPath(); ctx.roundRect(W - 34, top + (y / maxY) * (view - th), 10, th, 5); ctx.fill()
+    }
+    if (!this.touched && s < FINAL && maxY > 0) fade(ctx, at(s, 1.5) * (0.6 + 0.4 * Math.sin(s * 4)), () => text(ctx, `Scroll to see all ${list.length}`, W - 80, H - 130, F.black, 38, P.black, { align: 'right' }))
+    brand(ctx, d, P.black)
+  },
+}
+
+/** A ticket for you and your top agent. Pull the stub down to tear it off. */
+const ticket = {
+  id: 'ticket', axis: 'y',
+  skip: d => !used(d).length,
+  alt: d => `Agents Wrapped ${d.year}: admit one, ${firstName(d) ?? 'you'} and ${topTool(d).name}.`,
+  enter() { this.pull = 0; this.torn = null },
+  tap(x, y, s) { if (this.torn != null || y < 1360) return false; this.torn = s; return true },
+  drag(dx, dy, phase, s) {
+    if (this.torn != null) return true
+    if (phase === 'move') this.pull = Math.max(0, this.pull + dy)
+    else if (this.pull > 120) this.torn = s
+    else this.pull = 0
+    return true
+  },
+  draw(ctx, d, s) {
+    const tool = topTool(d), model = d.models[0]?.name ?? '-', b = d.days.biggest
+    const saved = s >= FINAL, t = saved || this.torn == null ? -1 : s - this.torn
+    bg(ctx, P.blue)
+    rise(ctx, 'Your ticket', 80, 290, F.black, 100, P.cream, at(s, 0.1))
+    const w = 820, x = (W - w) / 2, top = 380 + (1 - at(s, 0.3, 0.9)) * 1700, mainH = 980, stubH = 290
+    ctx.save(); ctx.translate(W / 2, top + mainH / 2); ctx.rotate(-0.025); ctx.translate(-W / 2, -(top + mainH / 2))
+    // The ticket itself.
+    ctx.fillStyle = P.black; ctx.beginPath(); ctx.roundRect(x + 14, top + 16, w, mainH, 36); ctx.fill()
+    ctx.fillStyle = P.cream; ctx.beginPath(); ctx.roundRect(x, top, w, mainH, 36); ctx.fill()
+    ctx.fillStyle = P.violet; ctx.beginPath(); ctx.roundRect(x, top, w, 190, [36, 36, 0, 0]); ctx.fill()
+    text(ctx, 'Admit one', x + 50, top + 90, F.black, 56, P.cream)
+    text(ctx, `agents wrapped ${d.year}`, x + 50, top + 145, F.wide, 30, P.cream)
+    text(ctx, firstName(d) ?? 'You', x + 50, top + 360, F.cond, 160, P.black, { max: w - 100 })
+    text(ctx, `+ ${tool.name}`, x + 50, top + 500, F.cond, 140, P.violet, { max: w - 100 })
+    const fields = [['Venue', 'Your terminal'], ['Date', b ? fmtDay(b.date) : '-'], ['Doors', d.rhythm.peakHour == null ? '-' : clock(d.rhythm.peakHour)], ['Seat', model]]
+    fields.forEach(([k, v], i) => {
+      const fx = x + 50 + (i % 2) * 370, fy = top + 620 + Math.floor(i / 2) * 150
+      text(ctx, k, fx, fy, F.text, 32, P.black)
+      text(ctx, v, fx, fy + 62, F.black, 50, P.black, { max: 330 })
+    })
+    text(ctx, `Ticket no. ${num(d.totals.prompts)}`, x + 50, top + mainH - 40, F.text, 32, P.black)
+    // The perforation, with notches.
+    ctx.fillStyle = P.blue
+    circle(ctx, x, top + mainH, 30, P.blue); circle(ctx, x + w, top + mainH, 30, P.blue)
+    ctx.restore()
+    if (t >= 0) {
+      const stamp = pop(t, 0.3, 0.6)
+      if (stamp > 0) {
+        ctx.save(); ctx.translate(W / 2 + 190, top + 300); ctx.rotate(-0.22); ctx.scale(stamp, stamp)
+        ctx.strokeStyle = P.pink; ctx.lineWidth = 10; ctx.beginPath(); ctx.roundRect(-230, -70, 460, 140, 20); ctx.stroke()
+        text(ctx, `See you in ${d.year + 1}`, 0, 20, F.black, 52, P.pink, { align: 'center' })
+        ctx.restore()
+      }
+    }
+    // The stub: follows your pull, then tears away.
+    const fly = t >= 0 ? at(t, 0, 0.8) : 0
+    if (fly < 1) {
+      const sy = top + mainH + 8 + (saved ? 0 : this.pull * 0.7) + fly * 1500
+      ctx.save(); ctx.globalAlpha = 1 - fly; ctx.translate(W / 2, sy); ctx.rotate(-0.025 + (saved ? 0 : this.pull * 0.0012) + fly * 0.5)
+      ctx.fillStyle = P.black; ctx.beginPath(); ctx.roundRect(-w / 2 + 14, 16, w, stubH, 36); ctx.fill()
+      ctx.fillStyle = P.lime; ctx.beginPath(); ctx.roundRect(-w / 2, 0, w, stubH, 36); ctx.fill()
+      const r = seeded(d.totals.prompts % 997 + 1)
+      for (let bx = -w / 2 + 50; bx < w / 2 - 330; bx += 14) { const bw = 3 + Math.floor(r() * 8); ctx.fillStyle = P.black; ctx.fillRect(bx, 60, bw, 170) }
+      text(ctx, 'Keep this', w / 2 - 50, 140, F.black, 44, P.black, { align: 'right' })
+      text(ctx, String(d.year), w / 2 - 50, 210, F.cond, 80, P.violet, { align: 'right' })
+      ctx.restore()
+    }
+    if (!saved && this.torn == null && s > 1.5) fade(ctx, 0.6 + 0.4 * Math.sin(s * 4), () => text(ctx, 'Pull the stub down to tear it off', W / 2, H - 140, F.black, 42, P.cream, { align: 'center' }))
+    brand(ctx, d, P.cream)
+  },
+}
+
+// Story order: buckle up, hello, the big numbers, your projects, your agents, your habits, the reveal, the finale.
+const CARDS = [buckle, hello, crowd, first, prompts, days, style, langs, jump, rankCard(3), rankCard(2), rankCard(1), commands, swipeModels, ticket, tokens, rhythm, biggest, sitting, pack, teaser, persona, summary, outro]
   .filter(card => !card.skip?.(card.private ? stats : share))
 
 // ---------- the player ----------
@@ -848,7 +1251,7 @@ const save = document.getElementById('save')
 const live = document.getElementById('live')
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 const dataFor = card => (card.private ? stats : share)
-const locked = card => card.private && !share.projects
+const locked = card => card.private === 'always' || (card.private && !share.projects)
 const bars = document.getElementById('bars')
 bars.replaceChildren(...CARDS.map(() => { const i = document.createElement('i'); i.append(document.createElement('b')); return i }))
 const fills = [...bars.querySelectorAll('b')]
@@ -858,6 +1261,8 @@ const render = (card, s) => { ctx.save(); card.draw(ctx, dataFor(card), s); ctx.
 const elapsed = now => (paused ? pausedAt : (now - t0) / 1000)
 
 function go(i) {
+  const dir = i < current ? -1 : 1
+  while (i > 0 && i < CARDS.length - 1 && CARDS[i].ready && !CARDS[i].ready()) i += dir
   current = Math.max(0, Math.min(CARDS.length - 1, i))
   t0 = performance.now()
   if (paused) pausedAt = 0
@@ -895,26 +1300,49 @@ function loop(now) {
 let down = null
 const now = () => elapsed(performance.now())
 canvas.addEventListener('pointerdown', e => {
-  down = { x: e.clientX, last: e.clientX, moved: false }
+  down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false }
   held = false
   holdTimer = setTimeout(() => { held = true; setPaused(true) }, 220)
 })
 canvas.addEventListener('pointermove', e => {
   const card = CARDS[current]
   if (!down || !card.drag || still.matches) return
-  if (!down.moved && Math.abs(e.clientX - down.x) > 12) { down.moved = true; clearTimeout(holdTimer); canvas.setPointerCapture(e.pointerId) }
-  if (down.moved) { card.drag(((e.clientX - down.last) * W) / canvas.clientWidth, 'move', now()); down.last = e.clientX }
+  const k = W / canvas.clientWidth
+  if (!down.moved && Math.abs(card.axis === 'y' ? e.clientY - down.y : e.clientX - down.x) > 12) {
+    // A press that turns into a drag is a drag, even if it lingered long enough to count as a hold.
+    down.moved = true
+    clearTimeout(holdTimer)
+    if (held) { held = false; setPaused(false) }
+    canvas.setPointerCapture(e.pointerId)
+  }
+  if (down.moved) { card.drag((e.clientX - down.lx) * k, (e.clientY - down.ly) * k, 'move', now()); down.lx = e.clientX; down.ly = e.clientY }
 })
 canvas.addEventListener('pointerup', e => {
   clearTimeout(holdTimer)
   const card = CARDS[current], was = down
   down = null
   if (held) return setPaused(false)
-  if (was?.moved) { card.drag(0, 'end', now()); card.usedAt = now(); return }
+  if (was?.moved) { card.drag(0, 0, 'end', now()); card.usedAt = now(); return }
   if (!still.matches && card.tap?.((e.offsetX * W) / canvas.clientWidth, (e.offsetY * H) / canvas.clientHeight, now())) { card.usedAt = now(); return }
   go(current + (e.offsetX < canvas.clientWidth / 3 ? -1 : 1))
 })
 canvas.addEventListener('pointerleave', () => { clearTimeout(holdTimer); if (held) setPaused(false); if (down && !down.moved) down = null })
+canvas.addEventListener('pointercancel', () => {
+  clearTimeout(holdTimer)
+  if (down?.moved) CARDS[current].drag(0, 0, 'end', now())
+  down = null
+  if (held) setPaused(false)
+})
+let wheelEnd = 0
+canvas.addEventListener('wheel', e => {
+  const card = CARDS[current]
+  if (!card.scroll || still.matches) return
+  e.preventDefault()
+  card.drag(0, -e.deltaY, 'move', now())
+  card.usedAt = now()
+  clearTimeout(wheelEnd)
+  wheelEnd = setTimeout(() => card.drag(0, 0, 'end', now()), 160)
+}, { passive: false })
 addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') go(current + 1)
   if (e.key === 'ArrowLeft') go(current - 1)

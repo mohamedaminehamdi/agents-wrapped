@@ -1,6 +1,6 @@
 {
   "name": "agents-wrapped",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Makes your Agents Wrapped: a story of your year with Claude Code and Codex, from the logs on your machine.",
   "author": {
     "name": "Mohamed Amine Hamdi"

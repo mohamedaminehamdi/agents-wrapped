@@ -75,7 +75,7 @@ Dates are local-time `YYYY-MM-DD` strings. Counts are numbers.
 
   "archetype": { "id": "marathoner", "name": "The Marathoner", "blurb": "Once you start, you don’t stop." },
 
-  "projects": [ { "name": "my-app", "prompts": 812 } ]  // top 5 by prompts. Only with --share-projects, or from buildStats()
+  "projects": [ { "name": "my-app", "prompts": 812 } ]  // top 9 by prompts. Only with --share-projects, or from buildStats()
 }
 ```
 
