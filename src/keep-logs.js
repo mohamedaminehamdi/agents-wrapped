@@ -98,6 +98,11 @@ const gb = (/** @type {number} */ bytes) => `${(bytes / 1e9).toFixed(1)} GB`
 
 /** @param {string} q */
 async function askStdin(q) {
+  // No one to answer (run by an agent or a script): show the plan, change nothing, say how to apply it.
+  if (!process.stdin.isTTY) {
+    console.log('To apply these changes, run the same command again with --yes at the end.')
+    return ''
+  }
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   try {
     return await rl.question(q)

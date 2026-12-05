@@ -1,0 +1,12 @@
+{
+  "name": "agents-wrapped",
+  "description": "Your year with AI coding agents as a story of shareable cards.",
+  "owner": { "name": "Mohamed Amine Hamdi" },
+  "plugins": [
+    {
+      "name": "agents-wrapped",
+      "source": "./plugin",
+      "description": "Makes your Agents Wrapped: a story of your year with Claude Code and Codex, from the logs on your machine."
+    }
+  ]
+}

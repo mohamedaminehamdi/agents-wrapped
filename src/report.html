@@ -220,10 +220,12 @@ function sticker(ctx, str, x, y, bgColor, fg, p, { angle = -0.05, px = 46, cente
   ctx.restore()
 }
 
-/** Name and year on top, the command at the bottom: every saved card says what made it. */
+const SITE = 'mohamedaminehamdi.github.io/agents-wrapped'
+
+/** Name and year on top, where to make one at the bottom: every saved card says what made it. */
 function brand(ctx, d, color) {
   text(ctx, `agents wrapped ${d.year}`, 80, 140, F.wide, 34, color)
-  text(ctx, 'npx @mohamedaminehamdi/agents-wrapped', 80, H - 70, F.text, 32, color)
+  text(ctx, SITE, 80, H - 70, F.text, 32, color)
 }
 
 /** When the logs don't reach back to Jan 1, say so, so a card shared on its own stays honest. */
@@ -290,7 +292,7 @@ const hook = {
     ;['You', 'didn’t', 'code', 'alone.'].forEach((w, i) => rise(ctx, w, 72, 640 + i * 210, F.black, 230, '#ffffff', at(s, 0.5 + i * 0.18, 0.5)))
     fade(ctx, at(s, 1.8), () => text(ctx, 'Let’s see who was with you.', 80, 1560, F.black, 52, '#ffffff', { max: 700 }))
     text(ctx, `agents wrapped ${d.year}`, 80, 140, F.wide, 34, '#ffffff')
-    text(ctx, 'npx @mohamedaminehamdi/agents-wrapped', 80, H - 70, F.text, 32, '#ffffff')
+    text(ctx, SITE, 80, H - 70, F.text, 32, '#ffffff')
     ctx.restore()
   },
 }
@@ -693,7 +695,7 @@ const summary = {
       text(ctx, `${st.days} ${plural(st.days, 'day')}`, 80, 1720, F.cond, 130, P.lime, { max: 440 })
       text(ctx, 'Longest sitting', col, 1600, F.text, 36, P.cream)
       text(ctx, d.longestSitting ? hm(d.longestSitting.minutes) : '-', col, 1720, F.cond, 130, P.lime, { max: 440 })
-      text(ctx, 'npx @mohamedaminehamdi/agents-wrapped', 80, H - 70, F.text, 32, P.cream)
+      text(ctx, SITE, 80, H - 70, F.text, 32, P.cream)
     })
   },
 }
@@ -733,8 +735,8 @@ const outro = {
         if (ctx.measureText(next).width > 820 && line) { text(ctx, line, 50, y, F.text, 36, P.black); y += 50; line = word } else line = next
       }
       text(ctx, line, 50, y, F.text, 36, P.black)
-      text(ctx, 'Run this once so next year is complete:', 50, y + 70, F.text, 36, P.black)
-      text(ctx, 'npx @mohamedaminehamdi/agents-wrapped keep-logs', 50, y + 140, F.text, 36, P.violet, { max: 840 })
+      text(ctx, 'To keep next year whole, run the command', 50, y + 70, F.text, 36, P.black, { max: 840 })
+      text(ctx, 'again once, with keep-logs at the end.', 50, y + 120, F.text, 36, P.violet, { max: 840 })
       ctx.restore()
     }
     brand(ctx, d, P.black)

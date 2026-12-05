@@ -37,7 +37,7 @@ body:
     id: json
     attributes:
       label: Stats
-      description: Output of `npx @mohamedaminehamdi/agents-wrapped --json`. It holds counts only, no prompts or project names. Remove anything you'd rather not share.
+      description: Output of the command with `--json` added at the end. It holds counts only, no prompts or project names. Remove anything you'd rather not share.
       render: json
   - type: markdown
     attributes:

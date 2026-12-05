@@ -5,7 +5,7 @@ labels: [gallery]
 body:
   - type: markdown
     attributes:
-      value: Run `npx @mohamedaminehamdi/agents-wrapped`, press **Download card** on the card you like, then drop the PNG below.
+      value: Make your story (see https://mohamedaminehamdi.github.io/agents-wrapped), press **Save card** on the card you like, then drop the PNG below.
   - type: textarea
     id: card
     attributes:

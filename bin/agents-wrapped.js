@@ -15,8 +15,11 @@ const ISSUES = 'https://github.com/mohamedaminehamdi/agents-wrapped/issues'
 const HELP = `agents-wrapped: your year with AI coding agents, as a story of shareable cards.
 
 Usage
-  npx @mohamedaminehamdi/agents-wrapped [options]
-  npx @mohamedaminehamdi/agents-wrapped keep-logs [--days 400] [--yes]
+  agents-wrapped [options]
+  agents-wrapped keep-logs [--days 400] [--yes]
+
+  Run it without installing anything:
+  npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz
 
 Options
   --year <YYYY>       Year to recap (default: this year; last year in January)

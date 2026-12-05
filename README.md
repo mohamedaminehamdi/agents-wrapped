@@ -2,11 +2,21 @@
 
 Your year with AI coding agents, as a story you can share.
 
+**[Make yours →](https://mohamedaminehamdi.github.io/agents-wrapped)** Or paste this into Claude Code or a terminal:
+
 ```sh
-npx @mohamedaminehamdi/agents-wrapped
+npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz
 ```
 
-It reads the logs your agents already keep on your machine, opens a story of cards in your browser, and lets you download any card as an image. Nothing is uploaded. Needs Node 22.15 or newer.
+It reads the logs your agents already keep on your machine, opens a story of cards in your browser, and lets you save any card as an image. Nothing is uploaded. Needs Node 22.15 or newer.
+
+**In Claude Code**, you can install it as a skill instead:
+
+```text
+/plugin install agents-wrapped --marketplace mohamedaminehamdi/agents-wrapped
+```
+
+Then ask Claude for your Agents Wrapped, or type `/agents-wrapped:wrapped`.
 
 ## What it reads
 
@@ -22,7 +32,7 @@ Cards say where the counting starts ("Counted from Apr 7"), and the last card sa
 ## Keep next year's logs
 
 ```sh
-npx @mohamedaminehamdi/agents-wrapped keep-logs
+npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz keep-logs
 ```
 
 This stops Claude Code (and Gemini CLI, if you use it) from deleting old session logs, so next year's recap covers the whole year. It shows each change and the disk space it may take, backs up the settings file, and only applies it when you say yes. The default keeps 400 days; pass `--days` to choose.
