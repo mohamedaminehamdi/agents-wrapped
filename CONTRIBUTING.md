@@ -20,7 +20,7 @@ These keep the project trustworthy for people running it on private logs.
 - **Never commit real logs.** Test fixtures are made up by hand. No real prompts, paths, project names, or account ids.
 - **No network calls.** The tool reads files and writes one page.
 - **No runtime dependencies** without an issue discussing it first. Node's standard library covers JSONL, zstd and SQLite.
-- **Share cards draw only from share-safe stats.** Project names never reach a downloaded card unless the user passes `--share-projects`.
+- **Share cards draw only from share-safe stats.** Project names never reach a downloaded card unless the user passes `--share-projects`; prompt text, file paths and raw commands never do.
 - **Never present a guess as a fact.** Estimated tokens are marked `estimated`; prompt-only records are marked `partial`.
 
 ## Add a tool
@@ -76,6 +76,9 @@ A missing folder must yield nothing, not throw: the user just doesn't have that 
 | `estimated` | `true` when tokens were estimated (for example, characters ÷ 4) rather than read from the log. |
 | `actions` | On replies: what the agent did, as `shell`, `edit`, `read`, `search`, `web`, `mcp`, `subagent` or `other`. |
 | `partial` | `true` on prompt-only records whose full transcript is gone. |
+| `text` | On prompts: what the person typed, without context the tool added (IDE selections and the like). Private: only the first prompt's text reaches the user's own page. |
+| `files` | On replies: paths the agent edited or wrote. Private: stats keep only the language. |
+| `commands` | On replies: shell commands the agent ran, as one string each. Private: stats keep only the program names. |
 
 ### Counting rules
 

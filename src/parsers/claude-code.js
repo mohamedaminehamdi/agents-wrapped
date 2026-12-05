@@ -19,6 +19,25 @@ const ACTIONS = {
 }
 /** @param {string} name */
 const action = name => (name.startsWith('mcp__') ? 'mcp' : ACTIONS[name] ?? 'other')
+const EDIT_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit'])
+
+/** What one assistant line did: actions, files edited, shell commands run. */
+function toolUses(content) {
+  const uses = Array.isArray(content) ? content.filter(b => b?.type === 'tool_use') : []
+  return {
+    actions: uses.map(b => action(String(b.name ?? ''))),
+    files: uses.filter(b => EDIT_TOOLS.has(b.name)).map(b => b.input?.file_path ?? b.input?.notebook_path).filter(f => typeof f === 'string'),
+    commands: uses.filter(b => b.name === 'Bash').map(b => b.input?.command).filter(c => typeof c === 'string'),
+  }
+}
+
+/** The words the person typed: IDE context blocks dropped, slash commands as `/name args`. */
+function promptText(content) {
+  const blocks = typeof content === 'string' ? [content] : Array.isArray(content) ? content.filter(b => b?.type === 'text').map(b => String(b.text ?? '')) : []
+  const text = blocks.filter(t => !t.startsWith('<ide_')).join('\n')
+  const slash = /<command-name>([^<]*)<\/command-name>/.exec(text)
+  return (slash ? `${slash[1]} ${/<command-args>([^<]*)<\/command-args>/.exec(text)?.[1] ?? ''}`.trim() : text) || undefined
+}
 
 // Lines Claude Code injects into the user role without a human typing them (older builds lack `origin`).
 const NOT_TYPED = /^<(task-notification|local-command-stdout|local-command-caveat)/
@@ -56,7 +75,7 @@ function tokens(u) {
 export default {
   id: 'claude-code',
   name: 'Claude Code',
-  retentionNote: 'Claude Code deletes transcripts after 30 days by default. Run `agents-wrapped keep-logs` so next year is complete.',
+  retentionNote: 'Claude Code deletes transcripts after 30 days by default. Run `npx agentswrapped keep-logs` so next year is complete.',
   root: () => process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'),
 
   async *events(root) {
@@ -70,33 +89,35 @@ export default {
       const replies = new Map()
       /** @type {import('../../index.js').Event[]} */
       const out = []
+      let project // where the session started: each line's `cwd` follows the agent's `cd`
       for await (const o of readJsonl(file)) {
         const ts = Date.parse(o.timestamp)
         if (!Number.isFinite(ts)) continue
-        const base = { tool: 'claude-code', ts, session: o.sessionId, project: o.cwd }
+        project ??= o.cwd
+        const base = { tool: 'claude-code', ts, session: o.sessionId, project }
 
         if (o.type === 'assistant') {
           const m = o.message ?? {}
           if (m.model === '<synthetic>') continue
           const id = m.id ?? o.uuid
-          const acts = Array.isArray(m.content)
-            ? m.content.filter(b => b?.type === 'tool_use').map(b => action(String(b.name ?? '')))
-            : []
+          const uses = toolUses(m.content)
           // Claude writes one line per content block, all with the same message id:
           // keep the last line's usage and every line's tool calls.
           const prev = replies.get(id)
           if (prev) {
-            prev.actions?.push(...acts)
+            prev.actions?.push(...uses.actions)
+            prev.files?.push(...uses.files)
+            prev.commands?.push(...uses.commands)
             prev.tokens = tokens(m.usage) ?? prev.tokens
             continue
           }
           if (seenMessages.has(id)) continue
           seenMessages.add(id)
-          const reply = { ...base, kind: /** @type {const} */ ('reply'), model: m.model, tokens: tokens(m.usage), actions: acts }
+          const reply = { ...base, kind: /** @type {const} */ ('reply'), model: m.model, tokens: tokens(m.usage), ...uses }
           replies.set(id, reply)
           out.push(reply)
         } else if (isTypedPrompt(o) || isQueuedPrompt(o)) {
-          out.push({ ...base, kind: 'prompt' })
+          out.push({ ...base, kind: 'prompt', text: promptText(o.type === 'attachment' ? o.attachment.prompt : o.message.content) })
           if (o.sessionId) promptSessions.add(o.sessionId)
           oldestPrompt = Math.min(oldestPrompt, ts)
         }
@@ -109,7 +130,8 @@ export default {
       const ts = h.timestamp
       if (typeof ts !== 'number') continue
       if (h.sessionId ? promptSessions.has(h.sessionId) : ts >= oldestPrompt) continue
-      yield { tool: 'claude-code', kind: 'prompt', ts, session: h.sessionId, project: h.project, partial: true }
+      const text = typeof h.display === 'string' ? h.display : undefined
+      yield { tool: 'claude-code', kind: 'prompt', ts, session: h.sessionId, project: h.project, partial: true, text }
     }
   },
 }

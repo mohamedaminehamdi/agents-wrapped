@@ -2,11 +2,13 @@
 
 Your year with AI coding agents, as a story you can share.
 
-**[Make yours →](https://mohamedaminehamdi.github.io/agents-wrapped)** Or paste this into Claude Code or a terminal:
+Paste this into Claude Code or a terminal:
 
 ```sh
-npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz
+npx agentswrapped
 ```
+
+Or see it first: **[mohamedaminehamdi.github.io/agents-wrapped](https://mohamedaminehamdi.github.io/agents-wrapped)**
 
 It reads the logs your agents already keep on your machine, opens a story of cards in your browser, and lets you save any card as an image. Nothing is uploaded. Needs Node 22.15 or newer.
 
@@ -32,7 +34,7 @@ Cards say where the counting starts ("Counted from Apr 7"), and the last card sa
 ## Keep next year's logs
 
 ```sh
-npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz keep-logs
+npx agentswrapped keep-logs
 ```
 
 This stops Claude Code (and Gemini CLI, if you use it) from deleting old session logs, so next year's recap covers the whole year. It shows each change and the disk space it may take, backs up the settings file, and only applies it when you say yes. The default keeps 400 days; pass `--days` to choose.
@@ -40,9 +42,10 @@ This stops Claude Code (and Gemini CLI, if you use it) from deleting old session
 ## Privacy
 
 - Reads files only. No network calls, no account, no telemetry.
-- Prompt text is read to count prompts and is never stored or shown.
-- Project names appear only in the page on your machine. Downloaded cards and `--json` output leave them out unless you pass `--share-projects`.
-- The story page is a single file that includes your project names. Share the cards, not the file.
+- Prompt text is read to count prompts and their length. Only your first prompt of the year is kept, and only in the page on your machine.
+- Project names appear only in the page on your machine. Saved cards and `--json` output leave them out unless you pass `--share-projects`.
+- Your name (from `--name`, or `user.name` in your git config) appears on the cards. `--name ""` leaves it off. `--json` never includes it.
+- The story page is a single file that includes your project names and first prompt. Share the cards, not the file.
 
 ## Options
 
@@ -59,7 +62,7 @@ This stops Claude Code (and Gemini CLI, if you use it) from deleting old session
 `--json` prints a documented, versioned stats object: see [docs/schema.md](docs/schema.md). The package also works as a library:
 
 ```js
-import { parseAll, buildStats, shareable, yearRange, parsers } from '@mohamedaminehamdi/agents-wrapped'
+import { parseAll, buildStats, shareable, yearRange, parsers } from 'agentswrapped'
 
 const [from, to] = yearRange(2026)
 const stats = buildStats(await parseAll({ from, to }), { year: 2026, tools: parsers })

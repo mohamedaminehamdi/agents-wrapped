@@ -1,5 +1,5 @@
 // @ts-check
-// Library entry point: `import { parseAll, buildStats, shareable } from '@mohamedaminehamdi/agents-wrapped'`.
+// Library entry point: `import { parseAll, buildStats, shareable } from 'agentswrapped'`.
 import { parsers } from './src/parsers/index.js'
 
 export { parsers }
@@ -20,6 +20,9 @@ export { buildStats, shareable, yearRange, defaultYear, SCHEMA_VERSION } from '.
  * @property {true} [estimated]   tokens were estimated, not read from the log
  * @property {Action[]} [actions] what the agent did in this reply
  * @property {true} [partial]     prompt-only record; the full transcript is gone
+ * @property {string} [text]      prompts only: what the person typed (private: never on share cards)
+ * @property {string[]} [files]   replies only: paths the agent edited or wrote (private)
+ * @property {string[]} [commands] replies only: shell commands the agent ran (private)
  * @typedef {object} Parser
  * @property {string} id
  * @property {string} name

@@ -28,6 +28,38 @@ function tokens(u) {
 /** @param {any} a @param {any} b */
 const minus = (a, b) => Object.fromEntries(Object.keys(a).map(k => [k, (a[k] ?? 0) - (b?.[k] ?? 0)]))
 
+// Shell tools in rollouts from before item_completed; their arguments hold `command` or `cmd`.
+const SHELL_TOOLS = new Set(['shell', 'container.exec', 'shell_command', 'exec_command', 'local_shell'])
+
+/** Files an apply_patch adds or updates (deletes aren't edits). @param {unknown} patch */
+const patchFiles = patch => [...String(patch ?? '').matchAll(/^\*\*\* (?:Add|Update) File: (.+)$/gm)].map(m => m[1].trim())
+
+/** @param {string} json */
+const parseJson = json => {
+  try {
+    return JSON.parse(json)
+  } catch {}
+}
+
+/** What the next reply did. @returns {{ actions: import('../../index.js').Action[], files: string[], commands: string[] }} */
+const fresh = () => ({ actions: [], files: [], commands: [] })
+
+/**
+ * Record one shell call. Codex runs commands as argv, usually ["zsh", "-lc", script].
+ * @param {ReturnType<typeof fresh>} into @param {unknown} cmd
+ */
+function addCommand(into, cmd) {
+  if (Array.isArray(cmd) && cmd[0] === 'apply_patch') into.files.push(...patchFiles(cmd[1])) // older builds patch through the shell
+  else if (Array.isArray(cmd)) into.commands.push(cmd.length === 3 && /^-l?c$/.test(cmd[1]) ? String(cmd[2]) : cmd.join(' '))
+  else if (typeof cmd === 'string') into.commands.push(cmd)
+}
+
+/** What the person typed. The VS Code extension puts IDE context first; keep only the request. */
+function promptText(p) {
+  const text = p.type === 'user_message' ? p.message : (p.item?.content ?? []).filter(b => b?.type === 'text').map(b => b.text).join('\n')
+  return typeof text === 'string' ? text.split(/^## My request for Codex:[ \t]*$/m).pop()?.trim() || undefined : undefined
+}
+
 /**
  * @param {any[]} lines one rollout file
  * @returns {import('../../index.js').Event[]}
@@ -37,12 +69,14 @@ export function parseRollout(lines) {
   const hasRecords = lines.some(o => o.type === 'token_usage_record')
   // Newer builds log prompts as item_completed/UserMessage, older ones as user_message. Never both.
   const hasItemPrompts = lines.some(o => o.payload?.type === 'item_completed' && o.payload.item?.type === 'UserMessage')
+  // Newer builds log what a tool did as item_completed; older ones only have the model's tool calls.
+  // Read one or the other, so a call isn't counted twice.
+  const hasItems = lines.some(o => o.type === 'event_msg' && o.payload?.type === 'item_completed')
 
   let session, project, model, subagent = false
   let prevTotal = null
   const seenResponses = new Set()
-  /** @type {import('../../index.js').Action[]} */
-  let pending = []
+  let pending = fresh()
   /** @type {import('../../index.js').Event | undefined} */
   let last
   /** @type {import('../../index.js').Event[]} */
@@ -79,21 +113,40 @@ export function parseRollout(lines) {
       prevTotal = total ?? prevTotal
     }
     if (usage) {
-      last = { ...base, kind: 'reply', model, tokens: tokens(usage), actions: pending }
-      pending = []
+      last = { ...base, kind: 'reply', model, tokens: tokens(usage), ...pending }
+      pending = fresh()
       out.push(last)
       continue
     }
 
+    if (o.type === 'response_item' && !hasItems) {
+      // apply_patch is a freeform tool (input) or a function tool (arguments.input).
+      if (p.type === 'local_shell_call') addCommand(pending, p.action?.command)
+      else if (p.name === 'apply_patch') pending.files.push(...patchFiles(p.input ?? parseJson(p.arguments)?.input))
+      else if (SHELL_TOOLS.has(p.name)) {
+        const args = parseJson(p.arguments)
+        addCommand(pending, args?.command ?? args?.cmd)
+      }
+      continue
+    }
     if (o.type !== 'event_msg') continue
     const isPrompt = hasItemPrompts
       ? p.type === 'item_completed' && p.item?.type === 'UserMessage'
       : p.type === 'user_message'
     // A subagent's "prompts" come from its parent agent, not the human.
-    if (isPrompt && !subagent) out.push({ ...base, kind: 'prompt' })
-    else if (p.type === 'item_completed' && ACTIONS[p.item?.type]) pending.push(ACTIONS[p.item.type])
+    if (isPrompt && !subagent) out.push({ ...base, kind: 'prompt', text: promptText(p) })
+    else if (p.type === 'item_completed') {
+      const item = p.item ?? {}
+      if (ACTIONS[item.type]) pending.actions.push(ACTIONS[item.type])
+      if (item.type === 'CommandExecution') addCommand(pending, item.command)
+      if (item.type === 'FileChange') for (const [file, change] of Object.entries(item.changes ?? {})) if (change?.type !== 'delete') pending.files.push(file)
+    }
   }
-  if (pending.length && last) last.actions?.push(...pending)
+  if (last) {
+    last.actions?.push(...pending.actions)
+    last.files?.push(...pending.files)
+    last.commands?.push(...pending.commands)
+  }
   return out
 }
 

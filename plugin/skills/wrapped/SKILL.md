@@ -1,7 +1,7 @@
 ---
 name: wrapped
 description: Makes the user's Agents Wrapped, a Wrapped-style story of their year with AI coding agents (Claude Code, Codex), from the logs on this computer. Use when they ask for their Agents Wrapped, their year in review with Claude Code or AI agents, or how much they used their agents this year. Also use when they ask to keep their agent logs for next year.
-allowed-tools: Bash(npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz)
+allowed-tools: Bash(npx -y agentswrapped)
 ---
 
 # Agents Wrapped
@@ -13,7 +13,7 @@ Agents Wrapped reads the logs Claude Code and Codex keep on this computer and op
 Run exactly:
 
 ```sh
-npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz
+npx -y agentswrapped
 ```
 
 It writes `~/agents-wrapped-<year>.html`, opens it in the browser, and prints a short summary. With a lot of logs it can take a minute, longer if the logs sit in iCloud and have to download first.

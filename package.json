@@ -1,10 +1,10 @@
 {
-  "name": "@mohamedaminehamdi/agents-wrapped",
-  "version": "0.1.0",
+  "name": "agentswrapped",
+  "version": "0.2.0",
   "description": "Your year with AI coding agents as a story of shareable cards. Reads the logs Claude Code and Codex already keep on your machine. Zero dependencies; nothing leaves your laptop.",
   "type": "module",
   "bin": {
-    "agents-wrapped": "bin/agents-wrapped.js"
+    "agentswrapped": "bin/agents-wrapped.js"
   },
   "exports": {
     ".": "./index.js"
@@ -36,7 +36,7 @@
     "type": "git",
     "url": "git+https://github.com/mohamedaminehamdi/agents-wrapped.git"
   },
-  "homepage": "https://github.com/mohamedaminehamdi/agents-wrapped#readme",
+  "homepage": "https://mohamedaminehamdi.github.io/agents-wrapped",
   "bugs": "https://github.com/mohamedaminehamdi/agents-wrapped/issues",
   "publishConfig": {
     "access": "public"

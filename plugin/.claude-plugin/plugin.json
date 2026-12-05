@@ -1,8 +1,10 @@
 {
   "name": "agents-wrapped",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Makes your Agents Wrapped: a story of your year with Claude Code and Codex, from the logs on your machine.",
-  "author": { "name": "Mohamed Amine Hamdi" },
+  "author": {
+    "name": "Mohamed Amine Hamdi"
+  },
   "homepage": "https://mohamedaminehamdi.github.io/agents-wrapped",
   "repository": "https://github.com/mohamedaminehamdi/agents-wrapped",
   "license": "MIT"

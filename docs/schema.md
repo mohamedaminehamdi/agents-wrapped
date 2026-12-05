@@ -1,6 +1,6 @@
 # Stats schema (version 1)
 
-`agents-wrapped --json` prints this object. The library's `buildStats()` returns the same object plus `projects`. `shareable()` removes `projects`.
+`agents-wrapped --json` prints this object. The library's `buildStats()` returns the same object plus `projects` and the text of `firstPrompt`. `shareable()` removes both.
 
 `schemaVersion` changes only when a field is removed or changes meaning. New fields can appear in any release.
 
@@ -11,12 +11,14 @@ Dates are local-time `YYYY-MM-DD` strings. Counts are numbers.
   "schemaVersion": 1,
   "year": 2026,
   "generatedAt": "2026-12-04T15:37:57.456Z",
+  "name": "Ada",          // --name, else user.name from ~/.gitconfig, else the login name; null with --name ""
 
   "totals": {
     "prompts": 5779,      // messages a person typed, across every tool
     "replies": 47238,     // model responses
     "sessions": 158,
-    "activeDays": 160     // days with at least one prompt
+    "activeDays": 160,    // days with at least one prompt
+    "projects": 31        // distinct working directories with a prompt (the names stay private)
   },
 
   "tokens": {
@@ -56,6 +58,20 @@ Dates are local-time `YYYY-MM-DD` strings. Counts are numbers.
   "longestSitting": { "minutes": 295, "date": "2026-09-24", "startHour": 11, "prompts": 54 },  // prompts with no break over 30 min, or null
 
   "actions": { "shell": 0, "edit": 0, "read": 0, "search": 0, "web": 0, "mcp": 0, "subagent": 0, "other": 0 },
+
+  // The earliest prompt this year that has text (history-only prompts count), or null.
+  // ts is epoch ms. `text` is whitespace-collapsed and cut to 280 characters plus "…".
+  // shareable() and --json keep only { ts, tool }: the text is only on the user's own page.
+  "firstPrompt": { "ts": 1767520800000, "tool": "claude-code", "text": "set up a new project" },
+
+  "promptStyle": { "medianWords": 14, "prompts": 5702 },  // median words per typed prompt with text (null if none), and how many had text
+
+  // Files the agents edited or wrote, by language (from the file extension; unknown ones are left out). Never paths.
+  "languages": [ { "name": "TypeScript", "edits": 1840 }, { "name": "Markdown", "edits": 312 } ],
+
+  // Programs the agents ran in a shell, top 10. Just the program name: `FOO=1 npm test && git push` counts npm and git.
+  // Scripts of the user's own (paths, or names ending in .sh, .py, .js, .ts, .rb, .mjs) all count as "your own scripts".
+  "commands": [ { "name": "git", "count": 2210 }, { "name": "npm", "count": 980 }, { "name": "your own scripts", "count": 40 } ],
 
   "archetype": { "id": "marathoner", "name": "The Marathoner", "blurb": "Once you start, you don’t stop." },
 

@@ -67,7 +67,7 @@ const DEMO = (() => {
   }
   const hours = Array.from({ length: 24 }, (_, h) => Math.round(520 * Math.exp(-((h - 12) ** 2) / 14) + 160 * Math.exp(-((h - 16) ** 2) / 6) + 20))
   const share = {
-    schemaVersion: 1, year: 2026,
+    schemaVersion: 1, year: 2026, name: 'Alex Rivera',
     totals: { prompts: 5779, replies: 47242, sessions: 158, activeDays: 160 },
     tokens: {
       measured: { input: 2140000, output: 9380000, cacheRead: 3870000000, cacheWrite: 162000000 },
@@ -84,6 +84,15 @@ const DEMO = (() => {
     actions: { shell: 32551, edit: 4725, read: 3969, search: 64, web: 2116, mcp: 1942, subagent: 260, other: 2706 },
     archetype: { id: 'marathoner', name: 'The Marathoner', blurb: 'Once you start, you don’t stop.' },
   }
+  const PERSONAS = {
+    conductor: ['The Conductor', 'You don’t code with one agent. You run an orchestra of them.'],
+    polyglot: ['The Polyglot', 'Fluent in more than one agent, loyal to none.'],
+    'night-shift': ['The Night Shift', 'Your best ideas arrive after dark.'],
+    'early-commit': ['The Early Commit', 'Shipping before the coffee goes cold.'],
+    'steady-hand': ['The Steady Hand', 'Calm, consistent, daylight hours. The agents trust you.'],
+  }
+  const look = new URLSearchParams(location.search).get('look')
+  if (PERSONAS[look]) share.archetype = { id: look, name: PERSONAS[look][0], blurb: PERSONAS[look][1] }
   const projects = [{ name: 'garden-api', prompts: 2410 }, { name: 'notes-app', prompts: 1288 }, { name: 'dotfiles', prompts: 640 }, { name: 'blog', prompts: 402 }, { name: 'infra', prompts: 188 }]
   return { stats: { ...share, projects }, share }
 })()
@@ -92,7 +101,26 @@ const { stats, share } = typeof DATA === 'string' ? DEMO : DATA
 
 // ---------- palette, type, timing ----------
 const W = 1080, H = 1920
-const P = { lime: '#c6f432', violet: '#6a2bf5', pink: '#ff5fc8', orange: '#ff6a2b', blue: '#2b44ff', black: '#0a0a0a', cream: '#fff4e0' }
+// ---------- the look: one per persona ----------
+// Seven colour slots. lime, pink, orange and cream are light (dark text goes on them); violet, blue and black
+// are dark (light text goes on them). Every look keeps that, so every card keeps its contrast in every look.
+// `star` reshapes the starbursts; `motif` is a quiet pattern laid over each background.
+const LOOKS = {
+  marathoner: { motif: 'lanes',
+    P: { lime: '#c6f432', violet: '#6a2bf5', pink: '#ff5fc8', orange: '#ff6a2b', blue: '#2b44ff', black: '#0a0a0a', cream: '#fff4e0' } },
+  'night-shift': { motif: 'sky', star: o => [o * 0.22, 4],
+    P: { lime: '#fff1a8', violet: '#5b2bd9', pink: '#ff9ee8', orange: '#8ff7ff', blue: '#141c6b', black: '#05060f', cream: '#eef0ff' } },
+  'early-commit': { motif: 'sunrise', star: (o, n) => [o * 0.78, Math.max(n, 20)],
+    P: { lime: '#ffd23f', violet: '#c2185b', pink: '#ffb4a2', orange: '#ff7a1a', blue: '#2d4bd8', black: '#2a160c', cream: '#fff6e5' } },
+  conductor: { motif: 'rings', star: o => [o * 0.16, 6],
+    P: { lime: '#3dffb0', violet: '#0f5c4a', pink: '#ff6b6b', orange: '#ffe066', blue: '#11327a', black: '#071a14', cream: '#effff8' } },
+  polyglot: { motif: 'confetti', star: o => [o * 0.62, 5],
+    P: { lime: '#9bff4d', violet: '#a020f0', pink: '#4dd8ff', orange: '#ffb703', blue: '#e63946', black: '#14213d', cream: '#fdfcdc' } },
+  'steady-hand': { motif: 'waves', star: o => [o * 0.9, 14],
+    P: { lime: '#d8e9a8', violet: '#3a5a40', pink: '#f4c7b8', orange: '#e9c46a', blue: '#264653', black: '#1b1b18', cream: '#faf6ee' } },
+}
+const LOOK = LOOKS[share.archetype?.id] ?? LOOKS.marathoner
+const P = { ...LOOK.P }
 const F = { black: 'AW Black', cond: 'AW Black Cond', wide: 'AW Black Wide', text: 'AW Text' }
 const FINAL = 10 // seconds: every card is finished by then. Saved PNGs and reduced motion draw this moment.
 
@@ -124,7 +152,63 @@ const used = d => d.tools.filter(t => t.prompts > 0)
 const tokenTotal = o => (o ? o.input + o.output + o.cacheRead + o.cacheWrite : 0)
 
 // ---------- drawing kit ----------
-function bg(ctx, color) { ctx.fillStyle = color; ctx.fillRect(0, 0, W, H) }
+function bg(ctx, color) {
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, W, H)
+  const dark = [P.violet, P.blue, P.black].includes(color)
+  if (dark || [P.lime, P.pink, P.orange, P.cream].includes(color)) MOTIFS[LOOK.motif](ctx, mix(color, dark ? P.cream : P.black, dark ? 0.1 : 0.07), color)
+}
+
+/** A repeatable random sequence, so a pattern is the same every frame and in every saved card. */
+const seeded = seed => () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+
+const MOTIFS = {
+  lanes(ctx, tint) { // speed lanes
+    ctx.save(); ctx.rotate(-0.35); ctx.fillStyle = tint
+    for (let y = -400; y < 2600; y += 260) ctx.fillRect(-600, y, 2600, 26)
+    ctx.restore()
+  },
+  sky(ctx, tint) { // small four-point sparkles
+    const r = seeded(7)
+    for (let k = 0; k < 46; k++) spikes(ctx, r() * W, r() * H, 6 + r() * 18, 2 + r() * 3, 4, 0, tint)
+  },
+  sunrise(ctx, tint) { // rays fanning up from the bottom-left corner
+    ctx.fillStyle = tint
+    for (let k = 0; k < 16; k += 2) {
+      const a0 = -Math.PI / 2 + (k / 16) * (Math.PI / 2), a1 = a0 + Math.PI / 32
+      ctx.beginPath(); ctx.moveTo(0, H); ctx.lineTo(Math.cos(a0) * 3000, H + Math.sin(a0) * 3000); ctx.lineTo(Math.cos(a1) * 3000, H + Math.sin(a1) * 3000); ctx.fill()
+    }
+  },
+  rings(ctx, tint) { // rings spreading from the top-right corner
+    ctx.save(); ctx.strokeStyle = tint; ctx.lineWidth = 10
+    for (let rr = 160; rr < 2400; rr += 120) { ctx.beginPath(); ctx.arc(W, 0, rr, 0, Math.PI * 2); ctx.stroke() }
+    ctx.restore()
+  },
+  confetti(ctx, tint, color) { // confetti in the other colours, kept to the edges
+    const r = seeded(11), cols = [P.lime, P.pink, P.orange, P.violet].filter(c => c !== color)
+    for (let k = 0; k < 40; k++) {
+      const edge = r() < 0.5
+      const x = edge ? (r() < 0.5 ? r() * 90 : W - r() * 90) : r() * W
+      const y = edge ? r() * H : (r() < 0.5 ? 40 + r() * 60 : H - 40 - r() * 60)
+      const size = 14 + r() * 16
+      ctx.save(); ctx.translate(x, y); ctx.rotate(r() * 6); ctx.fillStyle = cols[k % cols.length]
+      ctx.beginPath()
+      if (k % 3 === 0) ctx.arc(0, 0, size / 2, 0, Math.PI * 2)
+      else if (k % 3 === 1) ctx.rect(-size / 2, -size / 2, size, size)
+      else { ctx.moveTo(0, -size / 2); ctx.lineTo(size / 2, size / 2); ctx.lineTo(-size / 2, size / 2) }
+      ctx.fill(); ctx.restore()
+    }
+  },
+  waves(ctx, tint) { // slow waves
+    ctx.save(); ctx.strokeStyle = tint; ctx.lineWidth = 8
+    for (let y = 120; y < H + 100; y += 150) {
+      ctx.beginPath()
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, y + Math.sin(x / 140 + y) * 26)
+      ctx.stroke()
+    }
+    ctx.restore()
+  },
+}
 const mix = (a, b, t) => `rgb(${[1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)).join(',')})`
 
 /** Text that shrinks to fit `max`. `shadow` adds a hard offset shadow in that colour. */
@@ -180,7 +264,13 @@ function blob(ctx, cx, cy, r, s, color, wobble = 0.1, lobes = 4) {
   ctx.fill()
 }
 
+/** A starburst, reshaped by the look (a sparkle for The Night Shift, a sun for The Early Commit, …). */
 function star(ctx, cx, cy, outer, inner, points, rot, color) {
+  if (LOOK.star) [inner, points] = LOOK.star(outer, points)
+  spikes(ctx, cx, cy, outer, inner, points, rot, color)
+}
+
+function spikes(ctx, cx, cy, outer, inner, points, rot, color) {
   if (outer <= 0) return
   ctx.beginPath()
   for (let i = 0; i <= points * 2; i++) {
@@ -584,7 +674,7 @@ const teaser = {
   draw(ctx, d, s) {
     bg(ctx, P.black)
     const g = pop(s, 0.1, 0.9)
-    star(ctx, 560, 1080, 560 * g, 270 * g, 16, s * 0.5, P.pink)
+    star(ctx, 560, 1080, 560 * g, 270 * g, 16, s * 0.5, P.lime)
     ctx.save()
     ctx.globalCompositeOperation = 'difference'
     rise(ctx, 'We’ve seen', 80, 720, F.black, 170, '#ffffff', at(s, 0.3))
@@ -745,6 +835,7 @@ const outro = {
   },
 }
 
+
 // Story order: hook, the big numbers, the habits, the moments, the reveal, the finale.
 const CARDS = [hook, prompts, days, agents, models, actions, tokens, rhythm, biggest, sitting, teaser, persona, projects, summary, outro]
   .filter(card => !card.skip?.(card.private ? stats : share))
@@ -771,6 +862,8 @@ function go(i) {
   t0 = performance.now()
   if (paused) pausedAt = 0
   const card = CARDS[current]
+  card.usedAt = null
+  card.enter?.()
   canvas.setAttribute('aria-label', card.alt(dataFor(card)))
   live.textContent = `Card ${current + 1} of ${CARDS.length}. ${card.alt(dataFor(card))}`
   save.disabled = locked(card)
@@ -790,19 +883,38 @@ function loop(now) {
   const card = CARDS[current], dur = card.dur ?? 7
   const s = still.matches ? FINAL : elapsed(now)
   render(card, s)
-  fills.forEach((f, j) => { f.style.width = j < current ? '100%' : j > current ? '0' : `${still.matches ? 100 : Math.min(100, (s / dur) * 100)}%` })
-  if (!still.matches && !paused && s >= dur && current < CARDS.length - 1) go(current + 1)
+  // After a card has been used, it stays a few seconds more; a waiting card stays until then.
+  const end = card.usedAt != null ? card.usedAt + 4 : card.wait ? Infinity : dur
+  const shown = card.usedAt != null ? (s - card.usedAt) / 4 : card.wait ? 0 : s / dur
+  fills.forEach((f, j) => { f.style.width = j < current ? '100%' : j > current ? '0' : `${still.matches ? 100 : Math.min(100, shown * 100)}%` })
+  if (!still.matches && !paused && !down && s >= end && current < CARDS.length - 1) go(current + 1)
   requestAnimationFrame(loop)
 }
 
-// Tap the left third to go back, anywhere else to go on. Hold to pause.
-canvas.addEventListener('pointerdown', () => { held = false; holdTimer = setTimeout(() => { held = true; setPaused(true) }, 220) })
+// Tap the left third to go back, anywhere else to go on. Hold to pause. Cards that join in get taps and swipes first.
+let down = null
+const now = () => elapsed(performance.now())
+canvas.addEventListener('pointerdown', e => {
+  down = { x: e.clientX, last: e.clientX, moved: false }
+  held = false
+  holdTimer = setTimeout(() => { held = true; setPaused(true) }, 220)
+})
+canvas.addEventListener('pointermove', e => {
+  const card = CARDS[current]
+  if (!down || !card.drag || still.matches) return
+  if (!down.moved && Math.abs(e.clientX - down.x) > 12) { down.moved = true; clearTimeout(holdTimer); canvas.setPointerCapture(e.pointerId) }
+  if (down.moved) { card.drag(((e.clientX - down.last) * W) / canvas.clientWidth, 'move', now()); down.last = e.clientX }
+})
 canvas.addEventListener('pointerup', e => {
   clearTimeout(holdTimer)
+  const card = CARDS[current], was = down
+  down = null
   if (held) return setPaused(false)
+  if (was?.moved) { card.drag(0, 'end', now()); card.usedAt = now(); return }
+  if (!still.matches && card.tap?.((e.offsetX * W) / canvas.clientWidth, (e.offsetY * H) / canvas.clientHeight, now())) { card.usedAt = now(); return }
   go(current + (e.offsetX < canvas.clientWidth / 3 ? -1 : 1))
 })
-canvas.addEventListener('pointerleave', () => { clearTimeout(holdTimer); if (held) setPaused(false) })
+canvas.addEventListener('pointerleave', () => { clearTimeout(holdTimer); if (held) setPaused(false); if (down && !down.moved) down = null })
 addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') go(current + 1)
   if (e.key === 'ArrowLeft') go(current - 1)

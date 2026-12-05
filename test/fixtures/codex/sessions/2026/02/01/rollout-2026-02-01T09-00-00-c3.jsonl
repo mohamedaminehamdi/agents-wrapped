@@ -1,4 +1,8 @@
 {"timestamp":"2026-02-01T09:00:00.000Z","type":"session_meta","payload":{"id":"c3","timestamp":"2026-02-01T09:00:00.000Z","cwd":"/tmp/old-app","source":"exec"}}
 {"timestamp":"2026-02-01T09:00:01.000Z","type":"turn_context","payload":{"model":"gpt-5-codex","cwd":"/tmp/old-app"}}
 {"timestamp":"2026-02-01T09:00:02.000Z","type":"event_msg","payload":{"type":"user_message","message":"fix the build"}}
+{"timestamp":"2026-02-01T09:00:02.500Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\": [\"bash\", \"-lc\", \"cargo build\"], \"workdir\": \"/tmp/old-app\"}","call_id":"k1"}}
+{"timestamp":"2026-02-01T09:00:02.500Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\": \"cargo test\"}","call_id":"k2"}}
+{"timestamp":"2026-02-01T09:00:02.500Z","type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** Update File: src/main.rs\n@@\n-a\n+b\n*** Add File: README.md\n+hello\n*** Delete File: old.txt\n*** End Patch","call_id":"k3"}}
+{"timestamp":"2026-02-01T09:00:02.500Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\": [\"apply_patch\", \"*** Begin Patch\\n*** Add File: build.rs\\n+x\\n*** End Patch\"]}","call_id":"k4"}}
 {"timestamp":"2026-02-01T09:00:03.000Z","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":500,"cached_input_tokens":100,"output_tokens":80,"total_tokens":580}}}}

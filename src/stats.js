@@ -34,6 +34,78 @@ const ARCHETYPES = [
   ['steady-hand', 'The Steady Hand', 'Calm, consistent, daylight hours. The agents trust you.', () => true],
 ]
 
+// File extension (or whole file name) → language. Anything not listed is dropped.
+const EXTENSIONS = new Map(
+  Object.entries({
+    TypeScript: 'ts tsx mts cts', JavaScript: 'js jsx mjs cjs', Python: 'py pyi pyw', Go: 'go', Rust: 'rs',
+    Java: 'java', Kotlin: 'kt kts', Swift: 'swift', Ruby: 'rb erb gemfile rakefile', PHP: 'php', 'C#': 'cs csx',
+    C: 'c h', 'C++': 'cc cpp cxx hh hpp hxx', HTML: 'html htm', CSS: 'css', SCSS: 'scss sass', Less: 'less',
+    Markdown: 'md mdx markdown', JSON: 'json jsonc json5', YAML: 'yml yaml', TOML: 'toml', XML: 'xml',
+    Shell: 'sh bash zsh fish', PowerShell: 'ps1 psm1', SQL: 'sql', Dockerfile: 'dockerfile', Makefile: 'makefile mk',
+    Terraform: 'tf tfvars hcl', Vue: 'vue', Svelte: 'svelte', Astro: 'astro', Dart: 'dart', Scala: 'scala',
+    Elixir: 'ex exs', Erlang: 'erl', Haskell: 'hs', Clojure: 'clj cljs cljc', OCaml: 'ml mli', 'F#': 'fs fsx',
+    Lua: 'lua', Perl: 'pl pm', R: 'r', Julia: 'jl', Zig: 'zig', Solidity: 'sol', GraphQL: 'graphql gql',
+    Prisma: 'prisma', 'Protocol Buffers': 'proto', 'Jupyter Notebook': 'ipynb', LaTeX: 'tex', Groovy: 'groovy gradle',
+  }).flatMap(([name, exts]) => exts.split(' ').map(ext => [ext, name])),
+)
+/** @param {string} path */
+const language = path => {
+  const file = path.split(/[\\/]/).pop()?.toLowerCase() ?? ''
+  if (/^(docker|container)file\b/.test(file)) return 'Dockerfile' // Dockerfile.prod, Containerfile
+  return EXTENSIONS.get(file.slice(file.lastIndexOf('.') + 1))
+}
+
+// Words in front of the program that aren't the program, and words that start no program at all.
+const PREFIXES = new Set(['sudo', 'env', 'time', 'nohup', 'command', 'exec', 'if', 'then', 'else', 'elif', 'while', 'until', 'do', '!', '{'])
+// Shell keywords, and builtins agents use as glue (echo as a separator, cd before every command): not worth ranking.
+const NOT_PROGRAMS = new Set(['for', 'case', 'select', 'function', 'in', 'done', 'fi', 'esac', 'echo', 'printf', 'cd', 'pwd', 'true', 'false', 'export', 'unset', 'set', 'source', 'exit', 'return', 'test', 'sleep', 'read', 'local', 'wait'])
+const SYSTEM_BIN = /^\/(?:usr\/(?:local\/)?|opt\/homebrew\/)?s?bin\/(?=[^/]+$)/ // /usr/bin/git → git
+const OWN_SCRIPT = /[/\\]|^\.|\.(?:sh|py|js|ts|rb|mjs)$/i
+const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._+-]{0,29}$/
+
+/**
+ * The programs a shell command runs, as names safe to share: `FOO=1 npm test && git push | tee x`
+ * → npm, git, tee. The user's own scripts become "your own scripts" so no script or folder name leaks.
+ * ponytail: a regex split, not a shell parser; odd quoting or `$((…))` can miscount a word.
+ * @param {string} command
+ */
+function programs(command) {
+  const script = command
+    .replace(/<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?^\s*\2\s*$/gm, '') // heredoc bodies
+    .replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, "''") // quoted strings
+    .replace(/\\\n/g, ' ') // line continuations
+  const out = []
+  for (const part of script.split(/&&|\|\|?|;|\n|[()`]/)) {
+    let afterPrefix = false
+    for (let word of part.trim().split(/\s+/)) {
+      if (/^[A-Za-z_]\w*=/.test(word) || (afterPrefix && word.startsWith('-'))) continue
+      if (PREFIXES.has(word)) {
+        afterPrefix = true
+        continue
+      }
+      word = word.replace(SYSTEM_BIN, '')
+      if (OWN_SCRIPT.test(word)) out.push('your own scripts')
+      else if (SAFE_NAME.test(word) && !NOT_PROGRAMS.has(word)) out.push(word)
+      break
+    }
+  }
+  return out
+}
+
+/** @param {Map<string, number>} map @param {string | undefined} key */
+const bump = (map, key) => {
+  if (key) map.set(key, (map.get(key) ?? 0) + 1)
+}
+/** @param {Map<string, number>} map @param {string} count */
+const ranked = (map, count) =>
+  [...map].map(([name, n]) => ({ name, [count]: n })).sort((a, b) => b[count] - a[count] || (a.name < b.name ? -1 : 1))
+
+/** @param {string} text */
+const clip = text => {
+  const chars = [...text.replace(/\s+/g, ' ').trim()] // by code point, so an emoji isn't cut in half
+  return chars.length > 280 ? `${chars.slice(0, 280).join('').trimEnd()}…` : chars.join('')
+}
+
 /** @param {import('../index.js').Tokens} [t] */
 const sum = t => (t ? t.input + t.output + t.cacheRead + t.cacheWrite : 0)
 const zero = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 })
@@ -47,9 +119,9 @@ const upsert = (map, key, make) => {
 
 /**
  * @param {import('../index.js').Event[]} events  already limited to the year
- * @param {{ year: number, tools?: { id: string, name: string, retentionNote?: string }[] }} opts
+ * @param {{ year: number, tools?: { id: string, name: string, retentionNote?: string }[], name?: string | null }} opts
  */
-export function buildStats(events, { year, tools = [] }) {
+export function buildStats(events, { year, tools = [], name = null }) {
   const tokens = { measured: zero(), estimated: zero() }
   const byTool = new Map()
   const models = new Map()
@@ -62,6 +134,12 @@ export function buildStats(events, { year, tools = [] }) {
   const hours = Array(24).fill(0)
   const weekdays = Array(7).fill(0)
   const actions = { shell: 0, edit: 0, read: 0, search: 0, web: 0, mcp: 0, subagent: 0, other: 0 }
+  /** @type {number[]} */
+  const promptWords = []
+  /** @type {import('../index.js').Event | undefined} */
+  let firstPrompt
+  const languages = new Map()
+  const commands = new Map()
   let prompts = 0
   let replies = 0
 
@@ -84,6 +162,11 @@ export function buildStats(events, { year, tools = [] }) {
       const k = dayKey(e.ts)
       perDay[k] = (perDay[k] ?? 0) + 1
       if (e.project) projects.set(e.project, (projects.get(e.project) ?? 0) + 1)
+      const words = typeof e.text === 'string' ? e.text.match(/\S+/g)?.length : 0
+      if (words) {
+        promptWords.push(words)
+        if (!firstPrompt || e.ts < firstPrompt.ts) firstPrompt = e
+      }
     } else {
       replies++
       t.replies++
@@ -94,8 +177,14 @@ export function buildStats(events, { year, tools = [] }) {
       }
       if (e.tokens) for (const [k, v] of Object.entries(e.tokens)) tokens[e.estimated ? 'estimated' : 'measured'][k] += v
       for (const a of e.actions ?? []) actions[a in actions ? a : 'other']++
+      for (const f of e.files ?? []) bump(languages, language(f))
+      for (const c of e.commands ?? []) for (const p of programs(c)) bump(commands, p)
     }
   }
+
+  promptWords.sort((a, b) => a - b)
+  const mid = promptWords.length >> 1
+  const medianWords = promptWords.length ? Math.round(promptWords.length % 2 ? promptWords[mid] : (promptWords[mid - 1] + promptWords[mid]) / 2) : null
 
   // Longest sitting: prompts with no break longer than IDLE_MS. (Sessions are no good here:
   // IDE sessions get resumed for months.)
@@ -124,7 +213,8 @@ export function buildStats(events, { year, tools = [] }) {
     schemaVersion: SCHEMA_VERSION,
     year,
     generatedAt: new Date().toISOString(),
-    totals: { prompts, replies, sessions: sessions.size, activeDays: days.length },
+    name,
+    totals: { prompts, replies, sessions: sessions.size, activeDays: days.length, projects: projects.size },
     tokens,
     tools: [...byTool]
       .map(([id, t]) => {
@@ -156,23 +246,27 @@ export function buildStats(events, { year, tools = [] }) {
       prompts: longestSitting.prompts,
     },
     actions,
+    firstPrompt: firstPrompt ? { ts: firstPrompt.ts, tool: firstPrompt.tool, text: clip(/** @type {string} */ (firstPrompt.text)) } : null,
+    promptStyle: { medianWords, prompts: promptWords.length },
+    languages: ranked(languages, 'edits'),
+    commands: ranked(commands, 'count').slice(0, 10),
     archetype: null,
     projects: [...projects]
       .map(([path, n]) => ({ name: path.split(/[\\/]/).filter(Boolean).pop() ?? path, prompts: n }))
       .sort((a, b) => b.prompts - a.prompts)
       .slice(0, 5),
   }
-  const [id, name, blurb] = ARCHETYPES.find(([, , , test]) => test(stats)) ?? ARCHETYPES[ARCHETYPES.length - 1]
-  stats.archetype = { id, name, blurb }
+  const [id, title, blurb] = ARCHETYPES.find(([, , , test]) => test(stats)) ?? ARCHETYPES[ARCHETYPES.length - 1]
+  stats.archetype = { id, name: title, blurb }
   return stats
 }
 
 /**
- * The stats that are safe to put on a share card or post publicly: no project names.
+ * The stats that are safe to put on a share card or post publicly: no project names, no prompt text.
  * Share cards must only ever draw from this.
  * @param {ReturnType<typeof buildStats>} stats
  */
 export function shareable(stats) {
-  const { projects, ...rest } = stats
-  return structuredClone(rest)
+  const { projects, firstPrompt, ...rest } = stats
+  return structuredClone({ ...rest, firstPrompt: firstPrompt && { ts: firstPrompt.ts, tool: firstPrompt.tool } })
 }

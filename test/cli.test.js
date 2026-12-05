@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { tmpdir, userInfo } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -18,12 +18,39 @@ test('cli: --json is share-safe by default', () => {
   assert.equal(r.status, 0, r.stderr)
   const s = JSON.parse(r.stdout)
   assert.equal(s.schemaVersion, 1)
-  assert.deepEqual(s.totals, { prompts: 8, replies: 8, sessions: 6, activeDays: 6 })
+  assert.deepEqual(s.totals, { prompts: 9, replies: 8, sessions: 6, activeDays: 6, projects: 2 })
   assert.equal(s.projects, undefined)
   assert.ok(!r.stdout.includes('demo-app'))
+  // The earliest prompt is a history-only one from Claude Code; its text stays off share output.
+  assert.deepEqual(s.firstPrompt, { ts: Date.parse('2026-01-04T10:00:00Z'), tool: 'claude-code' })
+  assert.ok(!r.stdout.includes('an old prompt'))
+  assert.deepEqual(s.promptStyle, { medianWords: 4, prompts: 9 })
+  assert.deepEqual(s.languages, [{ name: 'Rust', edits: 2 }, { name: 'TypeScript', edits: 2 }, { name: 'Jupyter Notebook', edits: 1 }, { name: 'Markdown', edits: 1 }])
+  assert.deepEqual(s.commands, [{ name: 'cargo', count: 2 }, { name: 'git', count: 2 }, { name: 'npm', count: 2 }])
 
   const withProjects = JSON.parse(run(['--json', '--year', '2026', '--share-projects'], { CLAUDE_CONFIG_DIR: join(FIXTURES, 'claude-code'), CODEX_HOME: join(FIXTURES, 'codex') }).stdout)
   assert.equal(withProjects.projects[0].name, 'demo-app')
+})
+
+test('cli: --name, else user.name from ~/.gitconfig, else the login name', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'aw-home-'))
+  try {
+    const env = { HOME: home, USERPROFILE: home, CLAUDE_CONFIG_DIR: join(FIXTURES, 'claude-code'), CODEX_HOME: join(home, 'none') }
+    // The name goes on the cards (the story page), never into --json, which people paste into issues.
+    const out = join(home, 'story.html')
+    const name = (/** @type {string[]} */ args) => {
+      run(['--year', '2026', '--no-open', '--out', out, ...args], env)
+      return readFile(out, 'utf8').then(html => JSON.parse(/const DATA = (.*)\n/.exec(html)?.[1] ?? 'null').share.name)
+    }
+    assert.equal(JSON.parse(run(['--json', '--year', '2026'], env).stdout).name, undefined)
+    assert.equal(await name([]), userInfo().username)
+    await writeFile(join(home, '.gitconfig'), '[core]\n\tname = not-this\n[user]\n\temail = ada@example.com\n\tname = "Ada Test"\n[alias]\n\tname = nor-this\n')
+    assert.equal(await name([]), 'Ada Test')
+    assert.equal(await name(['--name', 'Grace']), 'Grace')
+    assert.equal(await name(['--name', '']), null)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
 })
 
 test('cli: story page embeds the data so a crafted log cannot break out of the script', async () => {

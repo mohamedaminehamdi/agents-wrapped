@@ -6,32 +6,34 @@
 <title>Agents Wrapped gallery</title>
 <meta name="description" content="Year-in-review cards people made from their AI coding agent logs with agents-wrapped.">
 <style>
-@font-face { font-family: "AW Condensed"; src: url(fonts/condensed.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "AW Expanded"; src: url(fonts/expanded.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: "AW Text"; src: url(fonts/text.woff2) format("woff2"); font-display: swap; }
-:root { --cobalt: #2236ff; --pink: #ff5fa0; --paper: #f3f1ff; --ink: #0b1250; --soft: rgba(243, 241, 255, 0.78); }
+@font-face { font-family: "AW Black"; src: url(../fonts/black.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: "AW Text"; src: url(../fonts/text.woff2) format("woff2"); font-display: swap; }
+:root { --bg: #0a0a0a; --raise: #141414; --line: #262626; --text: #f4efe6; --soft: #a8a196; --lime: #c6f432; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--cobalt); color: var(--paper); font: 17px/1.55 "AW Text", system-ui, sans-serif; }
-header, main, footer { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-header { padding-top: 56px; padding-bottom: 40px; }
-h1 { font: 72px/0.95 "AW Condensed", sans-serif; margin: 0 0 18px; font-size: clamp(56px, 12vw, 132px); }
-.lead { font-family: "AW Expanded", sans-serif; font-size: clamp(18px, 2.4vw, 24px); max-width: 34em; margin: 0 0 24px; }
-code { font: inherit; background: var(--ink); padding: 2px 8px; border-radius: 6px; }
-.post { display: inline-block; padding: 11px 22px; border-radius: 999px; background: var(--pink); color: var(--ink); text-decoration: none; }
-.post:focus-visible, a:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; }
-.grid { list-style: none; margin: 0; padding: 0 0 64px; display: grid; gap: 28px 20px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.grid img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; display: block; background: var(--ink); }
-.grid a { color: var(--soft); text-decoration: none; display: inline-block; margin-top: 8px; }
-.grid a:hover { color: var(--paper); text-decoration: underline; }
-.empty { color: var(--soft); max-width: 30em; }
-footer { padding-bottom: 40px; color: var(--soft); font-size: 15px; }
-footer a { color: var(--paper); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 "AW Text", system-ui, sans-serif; }
+header, main, footer { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 720px) { header, main, footer { padding: 0 32px; } }
+header { padding-top: 40px; padding-bottom: 48px; }
+.home { display: inline-block; margin-bottom: 48px; font: 20px "AW Black", sans-serif; color: var(--lime); text-decoration: none; }
+h1 { font: clamp(44px, 7vw, 84px)/1 "AW Black", sans-serif; letter-spacing: -0.02em; margin: 0 0 18px; }
+.lead { color: var(--soft); font-size: clamp(17px, 2vw, 20px); max-width: 34em; margin: 0 0 28px; }
+.lead a { color: var(--text); }
+.post { display: inline-block; padding: 13px 22px; border-radius: 999px; background: var(--lime); color: #0a0a0a; font-weight: 600; text-decoration: none; }
+a:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+.grid { list-style: none; margin: 0; padding: 0 0 72px; display: grid; gap: 28px 20px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.grid img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 14px; display: block; background: var(--raise); }
+.grid a { color: var(--soft); text-decoration: none; display: inline-block; margin-top: 8px; font-size: 15px; }
+.grid a:hover { color: var(--text); text-decoration: underline; }
+.empty { color: var(--soft); max-width: 30em; padding: 32px; border: 1px dashed var(--line); border-radius: 18px; }
+footer { border-top: 1px solid var(--line); padding-top: 32px; padding-bottom: 48px; color: var(--soft); font-size: 14px; }
+footer a { color: var(--text); }
 </style>
 </head>
 <body>
 <header>
-  <h1>Agents Wrapped</h1>
-  <p class="lead">Cards people made from a year of working with AI coding agents. <a href="../">Make yours</a> with one line.</p>
+  <a class="home" href="../">agents wrapped</a>
+  <h1>The gallery</h1>
+  <p class="lead">Cards people made from a year of working with AI coding agents. <a href="../">Make yours</a> with one command.</p>
   <a class="post" href="https://github.com/mohamedaminehamdi/agents-wrapped/issues/new?template=gallery-submission.yml">Post your card</a>
 </header>
 <main>

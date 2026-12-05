@@ -2,7 +2,7 @@
 // @ts-check
 import { spawn } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { homedir, userInfo } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -15,11 +15,8 @@ const ISSUES = 'https://github.com/mohamedaminehamdi/agents-wrapped/issues'
 const HELP = `agents-wrapped: your year with AI coding agents, as a story of shareable cards.
 
 Usage
-  agents-wrapped [options]
-  agents-wrapped keep-logs [--days 400] [--yes]
-
-  Run it without installing anything:
-  npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz
+  npx agentswrapped [options]
+  npx agentswrapped keep-logs [--days 400] [--yes]
 
 Options
   --year <YYYY>       Year to recap (default: this year; last year in January)
@@ -28,6 +25,8 @@ Options
   --out <file>        Where to write the story page (default: ~/agents-wrapped-<year>.html)
   --no-open           Write the page but don't open it
   --share-projects    Allow project names on share cards (off by default)
+  --name <text>       Name on the cards (default: user.name from ~/.gitconfig,
+                      else your login name; --name "" for none)
   -h, --help          Show this help
   -v, --version       Print the version
 
@@ -46,6 +45,7 @@ const { values: opt, positionals } = parseArgs({
     out: { type: 'string' },
     open: { type: 'boolean', default: true },
     'share-projects': { type: 'boolean' },
+    name: { type: 'string' },
     days: { type: 'string' },
     yes: { type: 'boolean', short: 'y' },
     help: { type: 'boolean', short: 'h' },
@@ -72,13 +72,14 @@ async function recap() {
   if (!Number.isInteger(year) || year < 2000 || year > 9999) fail('--year must look like 2026')
   const [from, to] = yearRange(year)
   const events = await parseAll({ from, to })
-  const stats = buildStats(events, { year, tools: parsers })
+  const name = (opt.name ?? (await defaultName()))?.trim() || null
+  const stats = buildStats(events, { year, tools: parsers, name })
 
   // Share-safe by default: people paste --json output into issues.
   const share = shareable(stats)
   if (opt['share-projects']) share.projects = stats.projects
   if (opt.json) {
-    console.log(JSON.stringify(share, null, 2))
+    console.log(JSON.stringify({ ...share, name: undefined }, null, 2)) // no name either: --json goes into public issues
     return
   }
   if (!events.length) {
@@ -92,7 +93,7 @@ async function recap() {
   const data = JSON.stringify({ stats, share }).replace(/</g, '\\u003c')
   const out = resolve(opt.out ?? join(homedir(), `agents-wrapped-${year}.html`))
   await writeFile(out, template.replace('"__AGENTS_WRAPPED_DATA__"', () => data))
-  console.log(`\n  Your story: ${out}\n  Share the cards, not the file: the file includes your project names.\n`)
+  console.log(`\n  Your story: ${out}\n  Share the cards, not the file: the file includes your project names and first prompt.\n`)
   if (opt.open) open(out)
 }
 
@@ -120,6 +121,25 @@ function summary(s) {
   if (s.longestSitting) lines.push(`  Longest sitting ${Math.floor(s.longestSitting.minutes / 60)}h ${s.longestSitting.minutes % 60}m`)
   lines.push(`  You are         ${s.archetype?.name}`)
   return lines.join('\n')
+}
+
+/** user.name from ~/.gitconfig, else the login name. ponytail: ignores ~/.config/git/config and [include]. */
+async function defaultName() {
+  try {
+    let section = ''
+    let name
+    for (const line of (await readFile(join(homedir(), '.gitconfig'), 'utf8')).split(/\r?\n/)) {
+      const header = /^\s*\[([^\]]*)\]/.exec(line)
+      if (header) section = header[1].trim().toLowerCase()
+      else if (section === 'user') name = /^\s*name\s*=\s*"?(.*?)"?\s*$/i.exec(line)?.[1] ?? name // last one wins, like git
+    }
+    if (name) return name
+  } catch {}
+  try {
+    return userInfo().username
+  } catch {
+    return null
+  }
 }
 
 /** @param {string} file */
