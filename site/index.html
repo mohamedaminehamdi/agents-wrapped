@@ -77,6 +77,8 @@ h1 .lime { color: var(--lime); }
 .count { font-size: 15px; padding: 6px 14px; border-radius: 999px; background: var(--raise); border: 1px solid var(--line); }
 .count[hidden] { display: none; }
 .count b { color: var(--lime); }
+a.count { text-decoration: none; }
+a.count:hover { border-color: var(--lime); }
 .skillbox { margin-top: 18px; max-width: 640px; }
 .skillbox[hidden] { display: none; }
 
@@ -217,6 +219,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 14px 24px; }
         <button class="ghost" type="button" aria-expanded="false" aria-controls="skillbox" id="skilltoggle">Use it in Claude Code</button>
         <span class="note">Paste into Claude Code or a terminal.</span>
         <span class="count" id="count" hidden></span>
+        <a class="count" id="issues" href="https://github.com/mohamedaminehamdi/agents-wrapped/issues/36" hidden></a>
       </div>
       <div class="skillbox" id="skillbox" hidden>
         <button class="cmd dark" type="button" data-copy="/plugin install agents-wrapped --marketplace mohamedaminehamdi/agents-wrapped" aria-label="Copy the Claude Code install line">
@@ -334,7 +337,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 14px 24px; }
       <span class="dollar" aria-hidden="true">$</span><code>npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz</code><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
     </button>
     <div><a class="ghost star" href="https://github.com/mohamedaminehamdi/agents-wrapped">★ Star it on GitHub<span class="stars"></span></a></div>
-    <p class="note">A star helps other people find it.</p>
+    <p class="note">A star helps other people find it. <a href="https://github.com/mohamedaminehamdi/agents-wrapped/issues/36" id="help">Want to help build it? Pick an open issue.</a></p>
   </div>
 </section>
 </main>
@@ -419,6 +422,18 @@ const fmt = n => n.toLocaleString('en-US')
 fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped')
   .then(r => (r.ok ? r.json() : null))
   .then(repo => { if (repo?.stargazers_count) document.querySelectorAll('.stars').forEach(el => { el.textContent = fmt(repo.stargazers_count) }) })
+  .catch(() => {})
+// Open issues, so people who want to help see there's something to pick up.
+fetch('https://api.github.com/search/issues?q=repo:mohamedaminehamdi/agents-wrapped+is:issue+is:open')
+  .then(r => (r.ok ? r.json() : null))
+  .then(found => {
+    const n = found?.total_count
+    if (!n) return
+    const pill = document.getElementById('issues')
+    pill.innerHTML = `<b>${fmt(n)}</b> open ${n === 1 ? 'issue' : 'issues'} to help with`
+    pill.hidden = false
+    document.getElementById('help').textContent = `Want to help build it? ${fmt(n)} open ${n === 1 ? 'issue' : 'issues'} to pick from.`
+  })
   .catch(() => {})
 fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped/releases?per_page=100')
   .then(r => (r.ok ? r.json() : []))
