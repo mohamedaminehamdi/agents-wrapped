@@ -41,8 +41,8 @@ img { display: block; height: auto; }
 @media (min-width: 820px) { .bar nav { display: flex; } }
 .gh { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; text-decoration: none; white-space: nowrap; }
 .gh svg { width: 16px; height: 16px; fill: currentColor; }
-.gh .stars { color: var(--soft); }
-.gh .stars:empty { display: none; }
+.stars { color: var(--soft); }
+.stars:empty { display: none; }
 
 /* Hero */
 .hero { position: relative; padding: 64px 0 96px; }
@@ -160,6 +160,9 @@ h2 { font: clamp(40px, 6vw, 76px)/0.98 var(--display); letter-spacing: -0.02em; 
 .final { padding: 140px 0; text-align: center; border-top: 1px solid var(--line); }
 .final h2 { font-size: clamp(52px, 9vw, 120px); }
 .final .cmd { margin: 24px auto 0; }
+.final .star { display: inline-flex; gap: 10px; margin-top: 44px; font-size: 17px; padding: 14px 24px; }
+.final .star:hover { border-color: var(--lime); }
+.final .note { margin: 12px 0 0; }
 
 footer { border-top: 1px solid var(--line); padding: 36px 0 52px; color: var(--soft); font-size: 14px; }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; }
@@ -189,9 +192,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 14px 24px; }
       <a href="gallery/">Gallery</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="gh" href="https://github.com/mohamedaminehamdi/agents-wrapped">
+    <a class="gh" href="https://github.com/mohamedaminehamdi/agents-wrapped" aria-label="Star it on GitHub">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-      <span>GitHub</span><span class="stars" id="stars"></span>
+      <span>Star</span><span class="stars"></span>
     </a>
   </div>
 </header>
@@ -326,6 +329,8 @@ footer nav { display: flex; flex-wrap: wrap; gap: 14px 24px; }
     <button class="cmd" type="button" data-copy="npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz" aria-label="Copy the install command">
       <span class="dollar" aria-hidden="true">$</span><code>npx -y https://github.com/mohamedaminehamdi/agents-wrapped/releases/latest/download/agents-wrapped.tgz</code><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
     </button>
+    <div><a class="ghost star" href="https://github.com/mohamedaminehamdi/agents-wrapped">★ Star it on GitHub<span class="stars"></span></a></div>
+    <p class="note">A star helps other people find it.</p>
   </div>
 </section>
 </main>
@@ -409,7 +414,7 @@ onScroll()
 const fmt = n => n.toLocaleString('en-US')
 fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped')
   .then(r => (r.ok ? r.json() : null))
-  .then(repo => { if (repo?.stargazers_count) document.getElementById('stars').textContent = `★ ${fmt(repo.stargazers_count)}` })
+  .then(repo => { if (repo?.stargazers_count) document.querySelectorAll('.stars').forEach(el => { el.textContent = fmt(repo.stargazers_count) }) })
   .catch(() => {})
 fetch('https://api.github.com/repos/mohamedaminehamdi/agents-wrapped/releases?per_page=100')
   .then(r => (r.ok ? r.json() : []))
