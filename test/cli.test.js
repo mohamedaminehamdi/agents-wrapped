@@ -93,3 +93,36 @@ test('gallery: takes only a GitHub-hosted image and a plain name from an issue',
   assert.equal(parseSubmission(body.replace(/<b>.*\n/, '_No response_\n'), 'ada').name, 'ada')
   assert.throws(() => parseSubmission('### Your card\n\n![x](https://evil.example/card.png)', 'ada'), /No image/)
 })
+test('cli: --json output has every field docs/schema.json requires, with the right type', async () => {
+  const schema = JSON.parse(await readFile(new URL('../docs/schema.json', import.meta.url), 'utf8'))
+  const typeOk = (value, type) => Array.isArray(type)
+    ? type.some(t => typeOk(value, t))
+    : type === 'integer' ? Number.isInteger(value)
+    : type === 'null' ? value === null
+    : type === 'array' ? Array.isArray(value)
+    : type === 'object' ? typeof value === 'object' && value !== null && !Array.isArray(value)
+    : typeof value === type
+  const check = (value, s, path) => {
+    if (s.anyOf) {
+      assert.ok(s.anyOf.some(o => { try { check(value, o, path); return true } catch { return false } }), `${path} matches no anyOf option`)
+      return
+    }
+    if (s.const !== undefined) assert.deepEqual(value, s.const, path)
+    if (s.enum) assert.ok(s.enum.includes(value), `${path} must be one of ${JSON.stringify(s.enum)}`)
+    if (s.type) assert.ok(typeOk(value, s.type), `${path} must be ${JSON.stringify(s.type)}`)
+    if (Array.isArray(value)) {
+      if (s.maxItems !== undefined) assert.ok(value.length <= s.maxItems, `${path} has at most ${s.maxItems} items`)
+      if (s.minItems !== undefined) assert.ok(value.length >= s.minItems, `${path} has at least ${s.minItems} items`)
+      if (s.items) value.forEach((v, i) => check(v, s.items, `${path}[${i}]`))
+    } else if (value !== null && typeof value === 'object') {
+      for (const key of s.required ?? []) assert.ok(key in value, `${path}.${key} is required`)
+      for (const [key, sub] of Object.entries(s.properties ?? {})) if (key in value) check(value[key], sub, `${path}.${key}`)
+      if (s.additionalProperties && typeof s.additionalProperties === 'object')
+        for (const [key, v] of Object.entries(value)) if (!(s.properties ?? {})[key]) check(v, s.additionalProperties, `${path}.${key}`)
+    }
+  }
+  const env = { CLAUDE_CONFIG_DIR: join(FIXTURES, 'claude-code'), CODEX_HOME: join(FIXTURES, 'codex') }
+  check(JSON.parse(run(['--json', '--year', '2026'], env).stdout), schema, 'json') // share-safe output: no name, no projects
+  const withProjects = JSON.parse(run(['--json', '--year', '2026', '--share-projects'], env).stdout)
+  check(withProjects.projects, schema.properties.projects, 'json.projects') // optional projects, when allowed back in
+})
