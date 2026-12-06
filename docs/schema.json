@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mohamedaminehamdi/agents-wrapped/main/docs/schema.json",
+  "title": "agents-wrapped stats (schemaVersion 1)",
+  "description": "The object printed by `agents-wrapped --json`. The library's buildStats() returns the same object plus `projects` and the text of `firstPrompt`; shareable() removes both. `--json` removes `name` too, because people paste it into public issues. `schemaVersion` changes only when a field is removed or changes meaning; new fields can appear in any release, so consumers must ignore unknown keys. Dates are local-time YYYY-MM-DD strings. Counts are numbers.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "year",
+    "generatedAt",
+    "totals",
+    "tokens",
+    "tools",
+    "models",
+    "rhythm",
+    "days",
+    "longestSitting",
+    "actions",
+    "firstPrompt",
+    "promptStyle",
+    "languages",
+    "commands",
+    "archetype"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Bumped only when a field is removed or changes meaning."
+    },
+    "year": {
+      "type": "integer",
+      "description": "The year the stats cover."
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the stats were built (ISO 8601)."
+    },
+    "name": {
+      "type": ["string", "null"],
+      "description": "--name, else user.name from ~/.gitconfig, else the login name; null with --name \"\". Present on the story page data and in buildStats(); --json removes it. Never into --json: people paste that into issues."
+    },
+    "totals": {
+      "type": "object",
+      "required": ["prompts", "replies", "sessions", "activeDays", "projects"],
+      "properties": {
+        "prompts": { "type": "integer", "minimum": 0, "description": "Messages a person typed, across every tool." },
+        "replies": { "type": "integer", "minimum": 0, "description": "Model responses." },
+        "sessions": { "type": "integer", "minimum": 0 },
+        "activeDays": { "type": "integer", "minimum": 0, "description": "Days with at least one prompt." },
+        "projects": { "type": "integer", "minimum": 0, "description": "Distinct working directories with a prompt (the names stay private)." }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "required": ["measured", "estimated"],
+      "properties": {
+        "measured": { "$ref": "#/$defs/tokenCounts", "description": "Read from logs." },
+        "estimated": { "$ref": "#/$defs/tokenCounts", "description": "Estimated where a tool doesn't log them." }
+      }
+    },
+    "tools": {
+      "type": "array",
+      "description": "One entry per tool with activity this year, most prompts first.",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "prompts", "replies", "sessions", "from", "to", "detailFrom", "note"],
+        "properties": {
+          "id": { "type": "string", "description": "Stable tool id, e.g. \"claude-code\"." },
+          "name": { "type": "string", "description": "Human-readable tool name, e.g. \"Claude Code\"." },
+          "prompts": { "type": "integer", "minimum": 0 },
+          "replies": { "type": "integer", "minimum": 0 },
+          "sessions": { "type": "integer", "minimum": 0 },
+          "from": { "type": "string", "format": "date", "description": "First activity found this year." },
+          "to": { "type": "string", "format": "date", "description": "Last activity found." },
+          "detailFrom": { "type": ["string", "null"], "format": "date", "description": "First day with full detail (before it: prompts only), or null." },
+          "note": { "type": ["string", "null"], "description": "Set when detail starts later than from (e.g. a tool's retention policy), else null." }
+        }
+      }
+    },
+    "models": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "Top 8 by replies.",
+      "items": {
+        "type": "object",
+        "required": ["name", "replies", "tokens"],
+        "properties": {
+          "name": { "type": "string" },
+          "replies": { "type": "integer", "minimum": 0 },
+          "tokens": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "rhythm": {
+      "type": "object",
+      "required": ["hours", "weekdays", "peakHour", "busiestWeekday"],
+      "properties": {
+        "hours": {
+          "type": "array",
+          "minItems": 24,
+          "maxItems": 24,
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "24 numbers: prompts per hour of day, 0 = midnight."
+        },
+        "weekdays": {
+          "type": "array",
+          "minItems": 7,
+          "maxItems": 7,
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "7 numbers: prompts per weekday, 0 = Sunday."
+        },
+        "peakHour": { "type": ["integer", "null"], "minimum": 0, "maximum": 23, "description": "Or null." },
+        "busiestWeekday": {
+          "enum": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", null],
+          "description": "Or null."
+        }
+      }
+    },
+    "days": {
+      "type": "object",
+      "required": ["perDay", "biggest", "longestStreak"],
+      "properties": {
+        "perDay": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 },
+          "description": "Prompts per active day, keyed by local-time YYYY-MM-DD."
+        },
+        "biggest": {
+          "anyOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["date", "prompts"],
+              "properties": {
+                "date": { "type": "string", "format": "date" },
+                "prompts": { "type": "integer", "minimum": 0 }
+              }
+            }
+          ],
+          "description": "The most prompts in one day, or null."
+        },
+        "longestStreak": {
+          "type": "object",
+          "required": ["days", "from", "to"],
+          "properties": {
+            "days": { "type": "integer", "minimum": 0, "description": "Consecutive days with at least one prompt; 0 when there was none." },
+            "from": { "type": ["string", "null"], "format": "date" },
+            "to": { "type": ["string", "null"], "format": "date" }
+          }
+        }
+      }
+    },
+    "longestSitting": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["minutes", "date", "startHour", "prompts"],
+          "properties": {
+            "minutes": { "type": "integer", "minimum": 0 },
+            "date": { "type": "string", "format": "date" },
+            "startHour": { "type": "integer", "minimum": 0, "maximum": 23 },
+            "prompts": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ],
+      "description": "Prompts with no break over 30 min, or null."
+    },
+    "actions": {
+      "type": "object",
+      "required": ["shell", "edit", "read", "search", "web", "mcp", "subagent", "other"],
+      "properties": {
+        "shell": { "type": "integer", "minimum": 0 },
+        "edit": { "type": "integer", "minimum": 0 },
+        "read": { "type": "integer", "minimum": 0 },
+        "search": { "type": "integer", "minimum": 0 },
+        "web": { "type": "integer", "minimum": 0 },
+        "mcp": { "type": "integer", "minimum": 0 },
+        "subagent": { "type": "integer", "minimum": 0 },
+        "other": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "firstPrompt": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["ts", "tool"],
+          "properties": {
+            "ts": { "type": "number", "description": "Epoch milliseconds." },
+            "tool": { "type": "string", "description": "Tool id, e.g. \"claude-code\"." },
+            "text": { "type": "string", "description": "Only in buildStats() and on the user's own page: whitespace-collapsed and cut to 280 characters plus \"…\". shareable() and --json keep only { ts, tool }." }
+          }
+        }
+      ],
+      "description": "The earliest prompt this year that has text (history-only prompts count), or null."
+    },
+    "promptStyle": {
+      "type": "object",
+      "required": ["medianWords", "prompts"],
+      "properties": {
+        "medianWords": { "type": ["integer", "null"], "minimum": 0, "description": "Median words per typed prompt with text (null if none)." },
+        "prompts": { "type": "integer", "minimum": 0, "description": "How many prompts had text." }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "description": "Files the agents edited or wrote, by language (from the file extension; unknown ones are left out). Never paths.",
+      "items": {
+        "type": "object",
+        "required": ["name", "edits"],
+        "properties": {
+          "name": { "type": "string" },
+          "edits": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "commands": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Programs the agents ran in a shell, top 10. Just the program name; the user's own scripts all count as \"your own scripts\".",
+      "items": {
+        "type": "object",
+        "required": ["name", "count"],
+        "properties": {
+          "name": { "type": "string" },
+          "count": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "archetype": {
+      "type": "object",
+      "required": ["id", "name", "blurb"],
+      "properties": {
+        "id": { "enum": ["conductor", "polyglot", "night-shift", "early-commit", "marathoner", "steady-hand"] },
+        "name": { "type": "string" },
+        "blurb": { "type": "string" }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "maxItems": 9,
+      "description": "Top 9 by prompts. Only with --share-projects, or from buildStats(); shareable() removes it. Project name only, never the path.",
+      "items": {
+        "type": "object",
+        "required": ["name", "prompts"],
+        "properties": {
+          "name": { "type": "string" },
+          "prompts": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tokenCounts": {
+      "type": "object",
+      "required": ["input", "output", "cacheRead", "cacheWrite"],
+      "properties": {
+        "input": { "type": "integer", "minimum": 0 },
+        "output": { "type": "integer", "minimum": 0 },
+        "cacheRead": { "type": "integer", "minimum": 0 },
+        "cacheWrite": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

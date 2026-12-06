@@ -60,7 +60,7 @@ This stops Claude Code (and Gemini CLI, if you use it) from deleting old session
 
 ## Build on it
 
-`--json` prints a documented, versioned stats object: see [docs/schema.md](docs/schema.md). The package also works as a library:
+`--json` prints a documented, versioned stats object: see [docs/schema.md](docs/schema.md) and the machine-readable [docs/schema.json](docs/schema.json) (JSON Schema, draft 2020-12). The package also works as a library:
 
 ```js
 // npm install github:mohamedaminehamdi/agents-wrapped

@@ -6,6 +6,8 @@
 
 Dates are local-time `YYYY-MM-DD` strings. Counts are numbers.
 
+A machine-readable JSON Schema (draft 2020-12) for the `--json` object: [schema.json](schema.json).
+
 ```jsonc
 {
   "schemaVersion": 1,
