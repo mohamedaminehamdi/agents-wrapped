@@ -39,8 +39,9 @@ function promptText(content) {
   return (slash ? `${slash[1]} ${/<command-args>([^<]*)<\/command-args>/.exec(text)?.[1] ?? ''}`.trim() : text) || undefined
 }
 
-// Lines Claude Code injects into the user role without a human typing them (older builds lack `origin`).
-const NOT_TYPED = /^<(task-notification|local-command-stdout|local-command-caveat)/
+// Lines Claude Code writes into the user role without a human typing them (older builds lack `origin`),
+// including the marker it leaves when you press Esc.
+const NOT_TYPED = /^(<(task-notification|local-command-stdout|local-command-caveat)|\[Request interrupted by user)/
 
 /** A prompt the human typed: not a tool result, not injected, not a subagent's instructions. */
 function isTypedPrompt(o) {

@@ -20,7 +20,7 @@ test('claude-code: typed prompts only, streamed replies merged, deleted sessions
   const replies = events.filter(e => e.kind === 'reply')
 
   // Typed (with origin), typed (older build, no origin), a slash command, queued while busy. Not: tool results,
-  // isMeta, task notifications, slash-command output, a subagent's instructions.
+  // isMeta, task notifications, slash-command output, the interruption marker, a subagent's instructions.
   const typed = prompts.filter(e => !e.partial)
   assert.deepEqual(typed.map(e => e.ts), ['2026-03-10T09:00:00Z', '2026-03-10T09:10:00Z', '2026-03-10T09:11:00Z', '2026-03-10T09:12:00Z'].map(Date.parse))
   // What was typed: IDE context dropped, a slash command as `/name args`.
