@@ -1,6 +1,6 @@
 {
   "name": "agentswrapped",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Your year with AI coding agents as a story of shareable cards. Reads the logs Claude Code and Codex already keep on your machine. Zero dependencies; nothing leaves your laptop.",
   "type": "module",
   "bin": {
