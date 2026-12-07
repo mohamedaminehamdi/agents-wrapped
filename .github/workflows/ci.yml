@@ -22,4 +22,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+      - name: Render cards with synthetic data
+        if: runner.os == 'Linux'
+        run: node scripts/cards-smoke.js
       - run: node bin/agents-wrapped.js --help
